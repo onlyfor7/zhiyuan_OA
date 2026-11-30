@@ -99,3 +99,23 @@ export function fmtDateTime(iso: string | null | undefined): string {
     hour12: false,
   });
 }
+
+/** 校验新建项目表单必填项，返回缺失项提示列表 */
+export function getMissingProjectCreateFields(fields: {
+  templateId: string | null;
+  name: string;
+  startDate: string;
+  clientId: string;
+  matterId: string;
+}): string[] {
+  const missing: string[] = [];
+  if (!fields.templateId) missing.push("项目模板");
+  if (!fields.name.trim()) missing.push("项目名称");
+  if (!fields.startDate) missing.push("开始日期");
+  if (!fields.matterId) {
+    missing.push(
+      fields.clientId ? "所属事项（请从下拉列表中选择）" : "客户与所属事项（请从下拉列表中选择）",
+    );
+  }
+  return missing;
+}
