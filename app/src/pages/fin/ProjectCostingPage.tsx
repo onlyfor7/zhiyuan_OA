@@ -6,6 +6,7 @@ import { useReceiptList } from "../../api/receipts";
 import { DomainIconBlock } from "../../lib/DomainIconBlock";
 import { ListSkeleton } from "../../components/feedback";
 import { formatYuan } from "../../api/reference";
+import { rootErrorMessage } from "../../lib/form";
 
 const fmt = (cents: number) => `${formatYuan(cents)} 元`;
 
@@ -15,6 +16,7 @@ export default function ProjectCostingPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const costing = useProjectCosting(selectedId ?? list.data?.[0]?.projectId ?? null);
   const gen = useFinMutations();
+  const [genFeedback, setGenFeedback] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
   const items = list.data ?? [];
   const activeId = selectedId ?? items[0]?.projectId ?? null;
 
@@ -49,13 +51,46 @@ export default function ProjectCostingPage() {
           <h1>项目核算</h1>
           <p>口径=§7.3 冻结公式（服务端唯一实现 services/fin/costing）；毛利=已回款−直接−人力（另给签约口径）。</p>
         </div>
-        <div className="title-actions">
+        <div className="title-actions" style={{ alignItems: "center", gap: 10 }}>
+          {genFeedback ? (
+            <span
+              role="status"
+              style={{
+                fontSize: 12,
+                color: genFeedback.tone === "ok" ? "#047857" : "#c53c00",
+                background: genFeedback.tone === "ok" ? "#ecfdf5" : "#fff7ed",
+                border: `1px solid ${genFeedback.tone === "ok" ? "#a7f3d0" : "#fed7aa"}`,
+                borderRadius: 6,
+                padding: "4px 10px",
+              }}
+            >
+              {genFeedback.text}
+            </span>
+          ) : null}
           <button
+            type="button"
             className="secondary-action"
             disabled={gen.generateReceivables.isPending}
-            onClick={() => gen.generateReceivables.mutate(undefined, { onSuccess: (r) => toast.success(`应收生成完成：新增 ${r.created} 条`), onError: (err) => toast.error(String(err)) })}
+            onClick={() => {
+              setGenFeedback(null);
+              gen.generateReceivables.mutate(undefined, {
+                onSuccess: (r) => {
+                  const msg =
+                    r.created > 0
+                      ? `应收生成完成：新增 ${r.created} 条`
+                      : "已扫描生效合同与到期计划：暂无待新增应收（幂等）";
+                  setGenFeedback({ tone: "ok", text: msg });
+                  toast.success(msg);
+                },
+                onError: (err) => {
+                  const msg = rootErrorMessage(err);
+                  setGenFeedback({ tone: "err", text: msg });
+                  toast.error(msg);
+                },
+              });
+            }}
           >
-            生成应收（幂等）
+            {gen.generateReceivables.isPending ? "生成中…" : "生成应收（幂等）"}
           </button>
         </div>
       </div>

@@ -4,7 +4,7 @@ import { ArrowRight, X } from "lucide-react";
 import { MEETING_TYPE } from "@lexflow/shared";
 
 import { useMeetingMutations } from "../api/meeting";
-import { ProjectSelect } from "../components/DecisionCenter";
+import { LockedProjectInput, ProjectSelect } from "../components/DecisionCenter";
 import { ParticipantsEditor } from "../components/ParticipantsEditor";
 import {
   emptyParticipant,
@@ -28,7 +28,7 @@ function fromLocalInput(v: string): string {
 }
 
 /** 会议创建页（类型驱动默认议程提示；内外部参与人；end>start 服务端校验映射） */
-export default function MeetingNewPage() {
+export default function MeetingNewPage({ onDone }: { onDone?: () => void } = {}) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const preProjectId = params.get("projectId") ?? "";
@@ -56,7 +56,7 @@ export default function MeetingNewPage() {
           <h1>创建会议</h1>
           <p>参会人 ≠ 项目成员不自动获得项目权限；外部参与人仅记录必要信息。</p>
         </div>
-        <button className="secondary-action" onClick={() => navigate(-1)}>
+        <button className="secondary-action" onClick={() => (onDone ? onDone() : navigate(-1))}>
           <X size={15} />
           取消
         </button>
@@ -65,7 +65,7 @@ export default function MeetingNewPage() {
         <div className="owner-line">
           <label className="form-field">
             <span>所属项目 *</span>
-            {preProjectId ? <input value={projectId} disabled aria-label="所属项目" /> : <ProjectSelect value={projectId} onChange={setProjectId} />}
+            {preProjectId ? <LockedProjectInput projectId={projectId} /> : <ProjectSelect value={projectId} onChange={setProjectId} />}
           </label>
           <label className="form-field">
             <span>会议类型 *</span>
@@ -148,7 +148,10 @@ export default function MeetingNewPage() {
                 participants: toParticipantInput(participants),
               },
               {
-                onSuccess: (r) => navigate(`/meetings/${r.id}`),
+                onSuccess: (r) => {
+                  onDone?.();
+                  navigate(`/meetings/${r.id}`);
+                },
                 onError: (err) => setError(rootErrorMessage(err)),
               },
             );

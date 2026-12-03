@@ -4,9 +4,11 @@ import { useTRPC } from "../lib/trpc";
 
 /** 周报域 hooks（arch/04 §5 report.*） */
 
-export function useReportList(projectId: string) {
+export function useReportList(projectId: string, enabled = true) {
   const trpc = useTRPC();
-  return useQuery(trpc.report.list.queryOptions({ projectId, limit: 50 }));
+  return useQuery(
+    trpc.report.list.queryOptions({ projectId, limit: 50 }, { enabled: enabled && !!projectId }),
+  );
 }
 
 export function useReport(id: string | null) {

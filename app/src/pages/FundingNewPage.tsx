@@ -6,11 +6,11 @@ import { useFundingMutations } from "../api/finance-budget";
 import { useMeetingList } from "../api/meeting";
 import { useTravelList } from "../api/travel";
 import { parseYuanToCents } from "../api/reference";
-import { ProjectSelect } from "../components/DecisionCenter";
+import { LockedProjectInput, ProjectSelect } from "../components/DecisionCenter";
 import { rootErrorMessage } from "../lib/form";
 
 /** 经费申请表单：金额元→分、用途必填、关联会议/出差可选（arch/06 §7） */
-export default function FundingNewPage() {
+export default function FundingNewPage({ onDone }: { onDone?: () => void } = {}) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const preProjectId = params.get("projectId") ?? "";
@@ -35,7 +35,7 @@ export default function FundingNewPage() {
           <h1>经费申请</h1>
           <p>获批后写入一次预算占用；≥5 万元自动升级管理层两步审批。</p>
         </div>
-        <button className="secondary-action" onClick={() => navigate(-1)}>
+        <button className="secondary-action" onClick={() => (onDone ? onDone() : navigate(-1))}>
           <X size={15} />
           取消
         </button>
@@ -44,7 +44,7 @@ export default function FundingNewPage() {
         <div className="owner-line">
           <label className="form-field">
             <span>所属项目 *</span>
-            {preProjectId ? <input value={projectId} disabled aria-label="所属项目" /> : <ProjectSelect value={projectId} onChange={setProjectId} />}
+            {preProjectId ? <LockedProjectInput projectId={projectId} /> : <ProjectSelect value={projectId} onChange={setProjectId} />}
           </label>
           <label className="form-field">
             <span>申请金额（元）*</span>
@@ -110,7 +110,10 @@ export default function FundingNewPage() {
                 sourceTravelId: sourceTravelId || undefined,
               },
               {
-                onSuccess: (r) => navigate(`/operations/funding/${r.id}`),
+                onSuccess: (r) => {
+                  onDone?.();
+                  navigate(`/operations/funding/${r.id}`);
+                },
                 onError: (err) => setError(rootErrorMessage(err)),
               },
             );

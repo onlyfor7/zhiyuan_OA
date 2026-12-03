@@ -4,7 +4,7 @@ import { ArrowRight, X } from "lucide-react";
 import { SEGMENT_TYPE } from "@lexflow/shared";
 
 import { useTravelMutations } from "../api/travel";
-import { ProjectSelect } from "../components/DecisionCenter";
+import { LockedProjectInput, ProjectSelect } from "../components/DecisionCenter";
 import { newClientKey, rootErrorMessage } from "../lib/form";
 import { SEGMENT_TYPE_LABEL } from "../lib/labels";
 
@@ -47,7 +47,7 @@ type TabKey = (typeof TABS)[number][0];
  * 新建出差申请（iter10 §5：超长表单拆 F3 多页签——基本/行程段/费用与借款，页签带校验角标）。
  * 分段行程按时间顺序填写；提交后按审批策略走引擎（借款触发会签）。
  */
-export default function TravelNewPage() {
+export default function TravelNewPage({ onDone }: { onDone?: () => void } = {}) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const preProjectId = params.get("projectId") ?? "";
@@ -82,7 +82,7 @@ export default function TravelNewPage() {
           <h1>新建出差申请</h1>
           <p>分段行程按时间顺序填写；提交后按审批策略走引擎（借款触发会签）。</p>
         </div>
-        <button className="secondary-action" onClick={() => navigate(-1)}>
+        <button className="secondary-action" onClick={() => (onDone ? onDone() : navigate(-1))}>
           <X size={15} />
           取消
         </button>
@@ -107,7 +107,7 @@ export default function TravelNewPage() {
             <div className="owner-line">
               <label className="form-field">
                 <span>所属项目 *</span>
-                {preProjectId ? <input value={projectId} disabled aria-label="所属项目" /> : <ProjectSelect value={projectId} onChange={setProjectId} />}
+                {preProjectId ? <LockedProjectInput projectId={projectId} /> : <ProjectSelect value={projectId} onChange={setProjectId} />}
               </label>
               <label className="form-field">
                 <span>目的地 *</span>
@@ -290,7 +290,10 @@ export default function TravelNewPage() {
                       })),
                     },
                     {
-                      onSuccess: (r) => navigate(`/travel/${r.id}`),
+                      onSuccess: (r) => {
+                        onDone?.();
+                        navigate(`/travel/${r.id}`);
+                      },
                       onError: (err) => setError(rootErrorMessage(err)),
                     },
                   );

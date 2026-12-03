@@ -378,7 +378,7 @@ export function DecisionCenter({ projectId }: { projectId?: string }) {
 }
 
 /** 新建决策单页：支持从质量问题/延期带入上下文（?projectId&sourceType&sourceId&context） */
-export function DecisionNewPage() {
+export function DecisionNewPage({ onDone }: { onDone?: () => void } = {}) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const preProjectId = params.get("projectId") ?? "";
@@ -410,7 +410,7 @@ export function DecisionNewPage() {
         <label className="form-field">
           <span>所属项目 *</span>
           {lockedProject ? (
-            <input value={projectId} disabled aria-label="所属项目" />
+            <LockedProjectInput projectId={projectId} />
           ) : (
             <ProjectSelect value={projectId} onChange={setProjectId} />
           )}
@@ -494,7 +494,10 @@ export function DecisionNewPage() {
                 options: options.map((o) => ({ key: o.key, summary: o.summary.trim(), impact: o.impact.trim(), risk: o.risk.trim() })),
               },
               {
-                onSuccess: () => navigate(projectId ? `/projects/${projectId}/decisions` : "/decisions"),
+                onSuccess: () => {
+                  onDone?.();
+                  navigate(projectId ? `/projects/${projectId}/decisions` : "/decisions");
+                },
                 onError: (err) => setError(rootErrorMessage(err)),
               },
             );
@@ -506,6 +509,15 @@ export function DecisionNewPage() {
       </section>
     </div>
   );
+}
+
+/** 锁定所属项目时的只读展示框（§16.2：项目一律展示名称而非裸 UUID） */
+export function LockedProjectInput({ projectId }: { projectId: string }) {
+  const me = useMe();
+  const projectNames = useProjectNameMap();
+  const fromMe = me.data?.projects.find((p) => p.id === projectId)?.name;
+  const label = fromMe ?? projectNames.get(projectId) ?? "正在加载项目名称…";
+  return <input value={label} disabled aria-label="所属项目" />;
 }
 
 /** 我的项目选择（auth.me 项目清单；仅项目维度） */

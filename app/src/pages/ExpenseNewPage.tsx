@@ -10,7 +10,7 @@ import { useTRPC } from "../lib/trpc";
 import { uploadProjectFile } from "../api/archive";
 import { parseYuanToCents, formatYuan } from "../api/reference";
 import { useMe } from "../api/auth";
-import { newClientKey, newIdempotencyKey, rootErrorMessage } from "../lib/form";
+import { getMissingExpenseFields, newClientKey, newIdempotencyKey, rootErrorMessage } from "../lib/form";
 import { EXPENSE_CATEGORY_LABEL } from "../lib/labels";
 
 interface ItemDraft {
@@ -46,7 +46,7 @@ function emptyItem(projectId: string): ItemDraft {
  * 流程：expense.create（服务端算合计）→ 逐明细上传票据并 attachReceipt → 可提交审批。
  * 合计只读展示服务端计算值（创建前显示「预估」仅供参考）。
  */
-export default function ExpenseNewPage() {
+export default function ExpenseNewPage({ onDone }: { onDone?: () => void } = {}) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const preProjectId = params.get("projectId") ?? "";
@@ -62,14 +62,27 @@ export default function ExpenseNewPage() {
   const projects = me.data?.projects ?? [];
   const fundings = useFundingList({ mine: true, status: "approved" });
 
-  const update = (key: string, patch: Partial<ItemDraft>) =>
+  const update = (key: string, patch: Partial<ItemDraft>) => {
     setItems((prev) => prev.map((x) => (x.key === key ? { ...x, ...patch } : x)));
+    if (error) setError(null);
+  };
 
   const estimateCents = items.reduce((sum, it) => sum + (parseYuanToCents(it.amountYuan) ?? 0), 0);
 
-  const canCreate = reason.trim() && items.length > 0 && items.every((it) => it.projectId && it.date && it.amountYuan && parseYuanToCents(it.amountYuan));
-
   const createAndAttach = async () => {
+    const missing = getMissingExpenseFields({
+      reason,
+      items: items.map((it) => ({
+        projectId: it.projectId,
+        date: it.date,
+        amountCents: parseYuanToCents(it.amountYuan),
+        description: it.description,
+      })),
+    });
+    if (missing.length > 0) {
+      setError(`请先完善以下必填项：${missing.join("、")}`);
+      return;
+    }
     setError(null);
     try {
       const report = await mutations.create.mutateAsync({
@@ -109,6 +122,7 @@ export default function ExpenseNewPage() {
           await mutations.attachReceipt.mutateAsync({ itemId: row.id, fileVersionId: uploaded.fileVersionId });
         }
       }
+      onDone?.();
       navigate(`/expenses/${report.id}`);
     } catch (err) {
       setError(rootErrorMessage(err));
@@ -124,7 +138,7 @@ export default function ExpenseNewPage() {
           <h1>费用报销</h1>
           <p>合计由服务端计算（前端传值被忽略）；票据号+金额重复将被阻止并定位原单。</p>
         </div>
-        <button className="secondary-action" onClick={() => navigate(-1)}>
+        <button className="secondary-action" onClick={() => (onDone ? onDone() : navigate(-1))}>
           <X size={15} />
           取消
         </button>
@@ -132,10 +146,17 @@ export default function ExpenseNewPage() {
       <section className="create-form">
         <label className="form-field">
           <span>报销事由 *{travelId ? "（已关联出差）" : ""}</span>
-          <textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <textarea
+            rows={2}
+            value={reason}
+            onChange={(e) => {
+              setReason(e.target.value);
+              if (error) setError(null);
+            }}
+          />
         </label>
         <div className="form-field">
-          <span>费用明细 *（跨项目可分行填写；每行归属一个项目）</span>
+          <span>费用明细 *（跨项目可分行填写；每行归属一个项目，说明为必填）</span>
           {items.map((it) => (
             <ExpenseItemRow
               key={it.key}
@@ -163,7 +184,7 @@ export default function ExpenseNewPage() {
         ) : null}
         <button
           className="primary-action"
-          disabled={!canCreate || mutations.create.isPending}
+          disabled={mutations.create.isPending}
           onClick={() => void createAndAttach()}
         >
           {mutations.create.isPending ? "创建中…" : "创建报销单"}
@@ -236,7 +257,7 @@ function ExpenseItemRow({
         </select>
         <input
           value={item.description}
-          placeholder="说明"
+          placeholder="明细说明 *"
           aria-label="说明"
           onChange={(e) => onChange({ description: e.target.value })}
         />

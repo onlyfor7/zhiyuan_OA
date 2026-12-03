@@ -21,6 +21,11 @@ export function FormDialog({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     triggerRef.current = document.activeElement as HTMLElement;
@@ -29,7 +34,7 @@ export function FormDialog({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
       }
     };
     document.addEventListener("keydown", onKey, true);
@@ -37,7 +42,7 @@ export function FormDialog({
       document.removeEventListener("keydown", onKey, true);
       triggerRef.current?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div

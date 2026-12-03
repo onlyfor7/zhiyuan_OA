@@ -76,6 +76,7 @@ const FinInvoicesPage = lazy(() => import("../../pages/fin/InvoicesPage"));
 const FinProjectCostingPage = lazy(() => import("../../pages/fin/ProjectCostingPage"));
 const ReportsWorkbenchPage = lazy(() => import("../../pages/reports/ReportsWorkbenchPage"));
 const ReportPage = lazy(() => import("../../pages/reports/ReportPage"));
+const WeeklyReportsPage = lazy(() => import("../../pages/WeeklyReportsPage"));
 
 export interface RoutesLocation {
   pathname: string;
@@ -165,6 +166,7 @@ export function AppRoutes({ location }: { location?: RoutesLocation }) {
       <Route path="/quality" element={<QualityPage />} />
       <Route path="/decisions" element={<DecisionsPage />} />
       <Route path="/decisions/new" element={<DecisionNewPage />} />
+      <Route path="/weekly-reports" element={<WeeklyReportsPage />} />
       <Route path="/archive" element={<ArchivePage />} />
       <Route path="/audit" element={<MenuGuard menu="/audit"><AuditPage /></MenuGuard>} />
       <Route path="/coming-soon" element={<ComingSoonPage />} />

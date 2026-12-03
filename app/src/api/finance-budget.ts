@@ -7,7 +7,7 @@ import { useTRPC } from "../lib/trpc";
 export function useBudgetList(projectId?: string, enabled = true) {
   const trpc = useTRPC();
   return useQuery(
-    trpc.budget.list.queryOptions({ projectId, limit: 50 }, { enabled: enabled && !!projectId }),
+    trpc.budget.list.queryOptions({ projectId, limit: 50 }, { enabled }),
   );
 }
 

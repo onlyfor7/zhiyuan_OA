@@ -64,6 +64,7 @@ const RULES: Array<[RegExp, TabMeta]> = [
   R(/^\/quality$/, "quality", "质量中心", "quality"),
   R(/^\/decisions\/new$/, "decision-new", "新建决策单", "decision"),
   R(/^\/decisions$/, "decisions", "决策中心", "decision"),
+  R(/^\/weekly-reports$/, "weekly-reports", "周报中心", "report"),
   R(/^\/archive$/, "archive", "档案中心", "archive"),
   R(/^\/audit$/, "audit", "审计日志", "archive"),
   R(/^\/expenses\/new$/, "expense-new", "新建报销", "expense"),

@@ -12,7 +12,7 @@ export function CreateInDialog({
   label: string;
   title: string;
   eyebrow: string;
-  form: React.ComponentType;
+  form: React.ComponentType<{ onDone?: () => void }>;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -23,7 +23,7 @@ export function CreateInDialog({
       {open ? (
         <FormDialog title={title} eyebrow={eyebrow} onClose={() => setOpen(false)} wide>
           <div className="p9a-embed">
-            <Form />
+            <Form onDone={() => setOpen(false)} />
           </div>
         </FormDialog>
       ) : null}

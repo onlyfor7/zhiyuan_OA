@@ -18,7 +18,7 @@ export default function BudgetTab() {
     (me.data?.projects ?? []).find((p) => p.id === projectId)?.projectRole ?? null,
     me.data?.globalRoles ?? [],
   );
-  const budgets = useBudgetList(projectId, allowed);
+  const budgets = useBudgetList(projectId, allowed && !!projectId);
   const [ledgerOpen, setLedgerOpen] = useState(false);
 
   if (!allowed) {

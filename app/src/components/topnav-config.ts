@@ -67,7 +67,7 @@ export const NAV_TREE: NavGroup[] = [
       { to: "/approvals", label: "审批中心", desc: "待我审批 + 我申请的" },
       { to: "/decisions", label: "决策", desc: "决策中心" },
       { to: "/quality", label: "质量", desc: "质量中心" },
-      { to: CS("report", "周报"), label: "周报", desc: "项目空间页签入口 + 汇总" },
+      { to: "/weekly-reports", label: "周报", desc: "项目空间周报汇总与直达入口" },
     ] },
   ] },
   { key: "ops", label: "经营", sections: [
@@ -138,7 +138,7 @@ export function activeGroupKey(pathname: string): string | null {
   if (pathname.startsWith("/cockpit") || pathname.startsWith("/workbench") || pathname.startsWith("/notifications") || pathname.startsWith("/search")) return "overview";
   if (pathname.startsWith("/coming-soon") && pathname.includes("domain=lead")) return "crm";
   if (pathname.startsWith("/projects")) return "project";
-  if (["/meetings", "/travel", "/approvals", "/decisions", "/quality"].some((p) => pathname.startsWith(p))) return "collab";
+  if (["/meetings", "/travel", "/approvals", "/decisions", "/quality", "/weekly-reports"].some((p) => pathname.startsWith(p))) return "collab";
   if (pathname.startsWith("/operations") || pathname.startsWith("/receipts")) return "ops";
   if (pathname.startsWith("/coming-soon") && pathname.includes("domain=report")) return "reports";
   if (pathname.startsWith("/requests")) return "office";

@@ -295,11 +295,39 @@ export default function OperationsBudgetPage() {
   );
   const partnerOrFinance =
     (me.data?.globalRoles ?? []).includes("partner") || (me.data?.globalRoles ?? []).includes("finance");
-  const budgets = useBudgetList(partnerOrFinance && !preProjectId ? undefined : preProjectId || managed[0]?.id);
+  const targetProjectId = partnerOrFinance && !preProjectId ? undefined : preProjectId || managed[0]?.id;
+  const canQueryBudgets = !me.isPending && !me.isError && (partnerOrFinance || !!targetProjectId);
+  const budgets = useBudgetList(targetProjectId, canQueryBudgets);
   const [createFor, setCreateFor] = useState<string | null>(null);
 
-  if (me.isPending || budgets.isPending) return <p className="list-note">正在加载…</p>;
+  if (me.isPending) return <p className="list-note">正在加载…</p>;
   if (me.isError) throw me.error;
+  if (!canQueryBudgets) {
+    return (
+      <div className="screen operations-screen">
+        <div className="screen-heading">
+          <div>
+            <span className="eyebrow">OPERATIONS · BUDGET</span>
+            <h1 aria-label="预算管理">
+              预算管理
+              <HelpIcon pageKey="operations-budget" />
+            </h1>
+            <p>预算版本、执行横条与台账下钻；无预算项目显示「未设预算」。</p>
+          </div>
+          <Link to="/operations/expenses" className="secondary-action">
+            费用中心
+            <ChevronRight size={15} />
+          </Link>
+        </div>
+        <div className="pending-box">
+          <p className="context-note">
+            当前账号暂无可管理的项目预算（预算管理仅项目负责人、合伙人与财务角色可查看项目预算汇总）。你仍可在项目空间或通过经费申请/费用报销发起日常单据。
+          </p>
+        </div>
+      </div>
+    );
+  }
+  if (budgets.isPending) return <p className="list-note">正在加载…</p>;
   if (budgets.isError) throw budgets.error;
 
   const items = budgets.data.items;

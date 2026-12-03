@@ -73,12 +73,36 @@ export function applyServerFieldErrors<T extends FieldValues>(
   return true;
 }
 
-/** 页面级/根错误文案：STATE_CONFLICT 保留输入提示刷新，其余用服务端统一文案 */
+/** 尝试解析 tRPC/Zod 抛出的 JSON 数组错误文案（避免向用户展示原始 JSON 字符串） */
+function formatZodJsonMessage(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("[")) return null;
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    if (!Array.isArray(parsed) || parsed.length === 0) return null;
+    const msgs: string[] = [];
+    for (const entry of parsed) {
+      if (entry && typeof entry === "object" && "message" in entry) {
+        const msg = (entry as { message?: unknown }).message;
+        if (typeof msg === "string" && msg.trim() && !msgs.includes(msg.trim())) {
+          msgs.push(msg.trim());
+        }
+      }
+    }
+    return msgs.length > 0 ? msgs.join("；") : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 页面级/根错误文案：STATE_CONFLICT 保留输入提示刷新；Zod JSON 数组自动转可读中文文案 */
 export function rootErrorMessage(error: unknown): string {
   if (businessCodeOf(error) === "STATE_CONFLICT") {
     return "数据已被他人变更（版本冲突），请刷新后重试；已填写内容已保留。";
   }
-  if (error instanceof Error && error.message) return error.message;
+  if (error instanceof Error && error.message) {
+    return formatZodJsonMessage(error.message) ?? error.message;
+  }
   return "操作失败，请稍后重试。";
 }
 
@@ -98,6 +122,32 @@ export function fmtDateTime(iso: string | null | undefined): string {
     minute: "2-digit",
     hour12: false,
   });
+}
+
+/** 校验新建费用报销表单必填项，返回精确到明细行号的缺失项列表 */
+export function getMissingExpenseFields(fields: {
+  reason: string;
+  items: Array<{
+    projectId: string;
+    date: string;
+    amountCents: number | null;
+    description: string;
+  }>;
+}): string[] {
+  const missing: string[] = [];
+  if (!fields.reason.trim()) missing.push("报销事由");
+  if (fields.items.length === 0) {
+    missing.push("至少一条费用明细");
+    return missing;
+  }
+  fields.items.forEach((it, idx) => {
+    const rowNo = `第 ${idx + 1} 行`;
+    if (!it.projectId) missing.push(`${rowNo}所属项目`);
+    if (!it.date) missing.push(`${rowNo}费用日期`);
+    if (!it.amountCents || it.amountCents <= 0) missing.push(`${rowNo}金额（须大于 0）`);
+    if (!it.description.trim()) missing.push(`${rowNo}明细说明`);
+  });
+  return missing;
 }
 
 /** 校验新建项目表单必填项，返回缺失项提示列表 */

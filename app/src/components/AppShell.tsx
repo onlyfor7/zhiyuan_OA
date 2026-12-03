@@ -134,7 +134,7 @@ export default function AppShell() {
         {navDialog === "funding-new" ? (
           <FormDialog title="经费申请" eyebrow="F2 · 顶栏创建默认弹窗（页级路由保留深链）" onClose={() => setNavDialog(null)} wide>
             <div className="p9a-embed">
-              <FundingNewPage />
+              <FundingNewPage onDone={() => setNavDialog(null)} />
             </div>
           </FormDialog>
         ) : null}

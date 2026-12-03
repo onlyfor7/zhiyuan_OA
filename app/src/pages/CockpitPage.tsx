@@ -163,7 +163,7 @@ const QUICK_ALL: Array<{ key: string; label: string; domain: DomainKey; to: stri
   { key: "request", label: "发起申请", domain: "approval", to: "/requests" },
   { key: "lead", label: "新建线索", domain: "lead", to: "/crm/leads" },
   { key: "invoice", label: "开具发票", domain: "finance", to: "/coming-soon?domain=finance&title=开具发票" },
-  { key: "report", label: "写周报", domain: "report", to: "/coming-soon?domain=report&title=写周报" },
+  { key: "report", label: "写周报", domain: "report", to: "/weekly-reports" },
 ];
 const QUICK_KEY = "lexflow-quick-config";
 
