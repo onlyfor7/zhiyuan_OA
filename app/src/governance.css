@@ -1604,6 +1604,8 @@ a.text-action:focus-visible::after, button.text-action:focus-visible::after { ri
 .decision-modal.ux-modal-wide { max-width: 760px; width: min(760px, calc(100vw - 32px)); }
 .p9a-embed .screen { padding: 0; max-width: none; min-height: 0; }
 .p9a-embed .screen-heading { display: none; }
+.primary-action:disabled,
+.secondary-action:disabled { opacity: 0.5; cursor: not-allowed; }
 .ux-density-ops { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ux-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .ux-seg button { border: 0; background: var(--surface); padding: 5px 14px; font-size: 11px; cursor: pointer; }

@@ -5,7 +5,7 @@ import { SEGMENT_TYPE } from "@lexflow/shared";
 
 import { useTravelMutations } from "../api/travel";
 import { LockedProjectInput, ProjectSelect } from "../components/DecisionCenter";
-import { newClientKey, rootErrorMessage } from "../lib/form";
+import { getMissingTravelFields, newClientKey, rootErrorMessage } from "../lib/form";
 import { SEGMENT_TYPE_LABEL } from "../lib/labels";
 
 interface SegmentDraft {
@@ -63,16 +63,21 @@ export default function TravelNewPage({ onDone }: { onDone?: () => void } = {}) 
   const [segments, setSegments] = useState<SegmentDraft[]>([emptySegment(1)]);
   const [tab, setTab] = useState<TabKey>("basic");
   const [error, setError] = useState<string | null>(null);
+  const [errorTab, setErrorTab] = useState<TabKey | null>(null);
 
-  const updateSegment = (key: string, patch: Partial<SegmentDraft>) =>
+  const updateSegment = (key: string, patch: Partial<SegmentDraft>) => {
     setSegments((prev) => prev.map((s) => (s.key === key ? { ...s, ...patch } : s)));
+    if (error) {
+      setError(null);
+      setErrorTab(null);
+    }
+  };
 
   /** 页签校验角标（v1.9：哪个页签有未过必填显示红点） */
   const basicOk = !!(projectId && reason.trim() && destination.trim() && startOn && endOn);
   const segmentsOk = segments.length > 0 && segments.every((s) => s.startAt && s.endAt);
   const costOk = !borrow || !!(borrowYuan && Number(borrowYuan) > 0);
   const tabOk: Record<TabKey, boolean> = { basic: basicOk, segments: segmentsOk, cost: costOk };
-  const canSubmit = basicOk && segmentsOk && costOk;
 
   return (
     <div className="screen travel-new-screen">
@@ -278,23 +283,58 @@ export default function TravelNewPage({ onDone }: { onDone?: () => void } = {}) 
             {error ? (
               <p className="form-error" role="alert">
                 {error}
+                {errorTab && errorTab !== tab ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTab(errorTab);
+                      setError(null);
+                      setErrorTab(null);
+                    }}
+                    style={{
+                      marginLeft: 10,
+                      background: "none",
+                      border: "none",
+                      color: "var(--accent, #1d4ed8)",
+                      cursor: "pointer",
+                      padding: 0,
+                      textDecoration: "underline",
+                      fontSize: "inherit",
+                    }}
+                  >
+                    去完善「{TABS.find(([k]) => k === errorTab)?.[1]}」
+                  </button>
+                ) : null}
               </p>
             ) : null}
             <div className="row-ops">
-              <button className="secondary-action" onClick={() => setTab("segments")}>上一步：行程段</button>
+              <button type="button" className="secondary-action" onClick={() => setTab("segments")}>上一步：行程段</button>
               <button
+                type="button"
                 className="primary-action"
-                disabled={!canSubmit || mutations.create.isPending}
+                disabled={mutations.create.isPending}
                 onClick={() => {
+                  const check = getMissingTravelFields({
+                    projectId,
+                    destination,
+                    reason,
+                    startOn,
+                    endOn,
+                    segments,
+                    borrow,
+                    borrowYuan,
+                  });
+                  if (check.missing.length > 0) {
+                    setError(`请先完善以下必填项：${check.missing.join("、")}`);
+                    setErrorTab(check.firstTab);
+                    return;
+                  }
                   setError(null);
+                  setErrorTab(null);
                   const estimatedCostCents =
                     estimatedYuan && Number(estimatedYuan) > 0 ? Math.round(Number(estimatedYuan) * 100) : null;
                   const borrowAmountCents =
                     borrow && borrowYuan && Number(borrowYuan) > 0 ? Math.round(Number(borrowYuan) * 100) : null;
-                  if (borrow && !borrowAmountCents) {
-                    setError("借款出差须填写借款金额。");
-                    return;
-                  }
                   mutations.create.mutate(
                     {
                       projectId,

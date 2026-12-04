@@ -124,6 +124,47 @@ export function fmtDateTime(iso: string | null | undefined): string {
   });
 }
 
+/** 校验新建出差申请三页签必填项，返回缺失字段列表与首个待完善页签 */
+export function getMissingTravelFields(fields: {
+  projectId: string;
+  destination: string;
+  reason: string;
+  startOn: string;
+  endOn: string;
+  segments: Array<{ startAt: string; endAt: string }>;
+  borrow: boolean;
+  borrowYuan: string;
+}): { firstTab: "basic" | "segments" | "cost" | null; missing: string[] } {
+  const missing: string[] = [];
+  let firstTab: "basic" | "segments" | "cost" | null = null;
+  const mark = (tab: "basic" | "segments" | "cost", msg: string) => {
+    if (!firstTab) firstTab = tab;
+    missing.push(msg);
+  };
+
+  if (!fields.projectId) mark("basic", "【基本】所属项目");
+  if (!fields.destination.trim()) mark("basic", "【基本】目的地");
+  if (!fields.reason.trim()) mark("basic", "【基本】出差事由");
+  if (!fields.startOn) mark("basic", "【基本】开始日期");
+  if (!fields.endOn) mark("basic", "【基本】结束日期");
+
+  if (fields.segments.length === 0) {
+    mark("segments", "【行程段】至少一条分段行程");
+  } else {
+    fields.segments.forEach((s, idx) => {
+      const no = `第 ${idx + 1} 段`;
+      if (!s.startAt) mark("segments", `【行程段】${no}开始时间（需填完整日期与时分）`);
+      if (!s.endAt) mark("segments", `【行程段】${no}结束时间（需填完整日期与时分）`);
+    });
+  }
+
+  if (fields.borrow && !(fields.borrowYuan && Number(fields.borrowYuan) > 0)) {
+    mark("cost", "【费用与借款】借款金额（须大于 0）");
+  }
+
+  return { firstTab, missing };
+}
+
 /** 校验新建费用报销表单必填项，返回精确到明细行号的缺失项列表 */
 export function getMissingExpenseFields(fields: {
   reason: string;
