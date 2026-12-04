@@ -1606,6 +1606,10 @@ a.text-action:focus-visible::after, button.text-action:focus-visible::after { ri
 .p9a-embed .screen-heading { display: none; }
 .primary-action:disabled,
 .secondary-action:disabled { opacity: 0.5; cursor: not-allowed; }
+.field-inline-error { display: block; color: #c53c00; font-size: 11px; margin-top: 4px; line-height: 1.4; }
+.form-field.has-error input,
+.form-field.has-error select,
+.form-field.has-error textarea { border-color: #c53c00; }
 .ux-density-ops { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ux-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .ux-seg button { border: 0; background: var(--surface); padding: 5px 14px; font-size: 11px; cursor: pointer; }

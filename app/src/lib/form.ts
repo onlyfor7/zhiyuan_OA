@@ -124,45 +124,82 @@ export function fmtDateTime(iso: string | null | undefined): string {
   });
 }
 
-/** 校验新建出差申请三页签必填项，返回缺失字段列表与首个待完善页签 */
-export function getMissingTravelFields(fields: {
+export interface TravelBasicErrors {
+  projectId?: string;
+  destination?: string;
+  reason?: string;
+  startOn?: string;
+  endOn?: string;
+}
+
+export interface TravelSegmentFieldErrors {
+  startAt?: string;
+  endAt?: string;
+}
+
+export interface TravelSegmentsErrors {
+  root?: string;
+  byKey: Record<string, TravelSegmentFieldErrors>;
+}
+
+export interface TravelCostErrors {
+  borrowYuan?: string;
+}
+
+/** 校验出差申请「基本」页签字段，返回字段级错误映射 */
+export function validateTravelBasic(fields: {
   projectId: string;
   destination: string;
   reason: string;
   startOn: string;
   endOn: string;
-  segments: Array<{ startAt: string; endAt: string }>;
+}): TravelBasicErrors {
+  const errors: TravelBasicErrors = {};
+  if (!fields.projectId) errors.projectId = "请选择所属项目";
+  if (!fields.destination.trim()) errors.destination = "请填写目的地";
+  if (!fields.reason.trim()) errors.reason = "请填写出差事由";
+  if (!fields.startOn) errors.startOn = "请选择开始日期";
+  if (!fields.endOn) {
+    errors.endOn = "请选择结束日期";
+  } else if (fields.startOn && fields.endOn < fields.startOn) {
+    errors.endOn = "结束日期不能早于开始日期";
+  }
+  return errors;
+}
+
+/** 校验出差申请「行程段」页签字段，按行程段 key 返回字段级错误 */
+export function validateTravelSegments(
+  segments: Array<{ key: string; startAt: string; endAt: string }>,
+): TravelSegmentsErrors {
+  const byKey: Record<string, TravelSegmentFieldErrors> = {};
+  if (segments.length === 0) {
+    return { root: "请至少添加一条分段行程", byKey };
+  }
+  for (const s of segments) {
+    const rowErr: TravelSegmentFieldErrors = {};
+    if (!s.startAt) rowErr.startAt = "请填写完整的开始日期与时间";
+    if (!s.endAt) {
+      rowErr.endAt = "请填写完整的结束日期与时间";
+    } else if (s.startAt && s.endAt <= s.startAt) {
+      rowErr.endAt = "结束时间须晚于开始时间";
+    }
+    if (rowErr.startAt || rowErr.endAt) {
+      byKey[s.key] = rowErr;
+    }
+  }
+  return { byKey };
+}
+
+/** 校验出差申请「费用与借款」页签字段 */
+export function validateTravelCost(fields: {
   borrow: boolean;
   borrowYuan: string;
-}): { firstTab: "basic" | "segments" | "cost" | null; missing: string[] } {
-  const missing: string[] = [];
-  let firstTab: "basic" | "segments" | "cost" | null = null;
-  const mark = (tab: "basic" | "segments" | "cost", msg: string) => {
-    if (!firstTab) firstTab = tab;
-    missing.push(msg);
-  };
-
-  if (!fields.projectId) mark("basic", "【基本】所属项目");
-  if (!fields.destination.trim()) mark("basic", "【基本】目的地");
-  if (!fields.reason.trim()) mark("basic", "【基本】出差事由");
-  if (!fields.startOn) mark("basic", "【基本】开始日期");
-  if (!fields.endOn) mark("basic", "【基本】结束日期");
-
-  if (fields.segments.length === 0) {
-    mark("segments", "【行程段】至少一条分段行程");
-  } else {
-    fields.segments.forEach((s, idx) => {
-      const no = `第 ${idx + 1} 段`;
-      if (!s.startAt) mark("segments", `【行程段】${no}开始时间（需填完整日期与时分）`);
-      if (!s.endAt) mark("segments", `【行程段】${no}结束时间（需填完整日期与时分）`);
-    });
-  }
-
+}): TravelCostErrors {
+  const errors: TravelCostErrors = {};
   if (fields.borrow && !(fields.borrowYuan && Number(fields.borrowYuan) > 0)) {
-    mark("cost", "【费用与借款】借款金额（须大于 0）");
+    errors.borrowYuan = "勾选借款出差时，须填写大于 0 的借款金额";
   }
-
-  return { firstTab, missing };
+  return errors;
 }
 
 /** 校验新建费用报销表单必填项，返回精确到明细行号的缺失项列表 */

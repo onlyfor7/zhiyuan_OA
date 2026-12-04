@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { isChunkLoadError } from "../../src/lib/chunk-recovery";
-import { getMissingTravelFields } from "../../src/lib/form";
+import {
+  validateTravelBasic,
+  validateTravelCost,
+  validateTravelSegments,
+} from "../../src/lib/form";
 
 describe("isChunkLoadError 动态分包失效检测（Bug 12/4-#2）", () => {
   it("识别常见浏览器动态模块加载失败错误", () => {
@@ -26,37 +30,56 @@ describe("isChunkLoadError 动态分包失效检测（Bug 12/4-#2）", () => {
   });
 });
 
-describe("getMissingTravelFields 出差申请三页签必填校验", () => {
-  it("三页签均填写完整时返回空缺失项", () => {
+describe("出差申请分步字段级校验（点击下一步就地提示）", () => {
+  it("基本页签缺项与日期倒挂按字段返回错误", () => {
     expect(
-      getMissingTravelFields({
+      validateTravelBasic({
+        projectId: "",
+        destination: " ",
+        reason: "",
+        startOn: "2026-12-10",
+        endOn: "2026-12-08",
+      }),
+    ).toEqual({
+      projectId: "请选择所属项目",
+      destination: "请填写目的地",
+      reason: "请填写出差事由",
+      endOn: "结束日期不能早于开始日期",
+    });
+    expect(
+      validateTravelBasic({
         projectId: "p-1",
         destination: "上海",
-        reason: "客户现场联调",
-        startOn: "2026-12-05",
-        endOn: "2026-12-06",
-        segments: [{ startAt: "2026-12-05T09:00", endAt: "2026-12-05T12:00" }],
-        borrow: false,
-        borrowYuan: "",
+        reason: "现场联调",
+        startOn: "2026-12-08",
+        endOn: "2026-12-10",
       }),
-    ).toEqual({ firstTab: null, missing: [] });
+    ).toEqual({});
   });
 
-  it("行程段缺少起止时间时精确指向行程段页签", () => {
-    const r = getMissingTravelFields({
-      projectId: "p-1",
-      destination: "上海",
-      reason: "客户现场联调",
-      startOn: "2026-12-05",
-      endOn: "2026-12-06",
-      segments: [{ startAt: "", endAt: "" }],
-      borrow: false,
-      borrowYuan: "",
+  it("行程段页签按行程段 key 返回起止时间错误与倒挂错误", () => {
+    expect(
+      validateTravelSegments([
+        { key: "s1", startAt: "", endAt: "" },
+        { key: "s2", startAt: "2026-12-08T12:00", endAt: "2026-12-08T09:00" },
+      ]),
+    ).toEqual({
+      byKey: {
+        s1: {
+          startAt: "请填写完整的开始日期与时间",
+          endAt: "请填写完整的结束日期与时间",
+        },
+        s2: {
+          endAt: "结束时间须晚于开始时间",
+        },
+      },
     });
-    expect(r.firstTab).toBe("segments");
-    expect(r.missing).toEqual([
-      "【行程段】第 1 段开始时间（需填完整日期与时分）",
-      "【行程段】第 1 段结束时间（需填完整日期与时分）",
-    ]);
+  });
+
+  it("费用与借款页签在勾选借款且未填有效金额时报错", () => {
+    expect(validateTravelCost({ borrow: true, borrowYuan: "" })).toEqual({
+      borrowYuan: "勾选借款出差时，须填写大于 0 的借款金额",
+    });
+    expect(validateTravelCost({ borrow: false, borrowYuan: "" })).toEqual({});
   });
 });

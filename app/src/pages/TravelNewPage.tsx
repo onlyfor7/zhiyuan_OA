@@ -5,7 +5,16 @@ import { SEGMENT_TYPE } from "@lexflow/shared";
 
 import { useTravelMutations } from "../api/travel";
 import { LockedProjectInput, ProjectSelect } from "../components/DecisionCenter";
-import { getMissingTravelFields, newClientKey, rootErrorMessage } from "../lib/form";
+import {
+  newClientKey,
+  rootErrorMessage,
+  validateTravelBasic,
+  validateTravelCost,
+  validateTravelSegments,
+  type TravelBasicErrors,
+  type TravelCostErrors,
+  type TravelSegmentsErrors,
+} from "../lib/form";
 import { SEGMENT_TYPE_LABEL } from "../lib/labels";
 
 interface SegmentDraft {
@@ -63,21 +72,49 @@ export default function TravelNewPage({ onDone }: { onDone?: () => void } = {}) 
   const [segments, setSegments] = useState<SegmentDraft[]>([emptySegment(1)]);
   const [tab, setTab] = useState<TabKey>("basic");
   const [error, setError] = useState<string | null>(null);
-  const [errorTab, setErrorTab] = useState<TabKey | null>(null);
+  const [basicErrors, setBasicErrors] = useState<TravelBasicErrors>({});
+  const [segmentErrors, setSegmentErrors] = useState<TravelSegmentsErrors>({ byKey: {} });
+  const [costErrors, setCostErrors] = useState<TravelCostErrors>({});
+
+  const clearBasicError = (field: keyof TravelBasicErrors) =>
+    setBasicErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
 
   const updateSegment = (key: string, patch: Partial<SegmentDraft>) => {
     setSegments((prev) => prev.map((s) => (s.key === key ? { ...s, ...patch } : s)));
-    if (error) {
-      setError(null);
-      setErrorTab(null);
-    }
+    setSegmentErrors((prev) => {
+      const cur = prev.byKey[key];
+      if (!cur && !prev.root) return prev;
+      const nextRow = { ...cur };
+      if ("startAt" in patch) delete nextRow.startAt;
+      if ("endAt" in patch) delete nextRow.endAt;
+      const nextByKey = { ...prev.byKey };
+      if (nextRow.startAt || nextRow.endAt) nextByKey[key] = nextRow;
+      else delete nextByKey[key];
+      return { byKey: nextByKey };
+    });
+    if (error) setError(null);
   };
 
   /** 页签校验角标（v1.9：哪个页签有未过必填显示红点） */
-  const basicOk = !!(projectId && reason.trim() && destination.trim() && startOn && endOn);
-  const segmentsOk = segments.length > 0 && segments.every((s) => s.startAt && s.endAt);
-  const costOk = !borrow || !!(borrowYuan && Number(borrowYuan) > 0);
+  const basicOk = Object.keys(validateTravelBasic({ projectId, destination, reason, startOn, endOn })).length === 0;
+  const segCheck = validateTravelSegments(segments);
+  const segmentsOk = !segCheck.root && Object.keys(segCheck.byKey).length === 0;
+  const costOk = Object.keys(validateTravelCost({ borrow, borrowYuan })).length === 0;
   const tabOk: Record<TabKey, boolean> = { basic: basicOk, segments: segmentsOk, cost: costOk };
+
+  const handleNextFromBasic = () => {
+    const errs = validateTravelBasic({ projectId, destination, reason, startOn, endOn });
+    setBasicErrors(errs);
+    if (Object.keys(errs).length > 0) return;
+    setTab("segments");
+  };
+
+  const handleNextFromSegments = () => {
+    const errs = validateTravelSegments(segments);
+    setSegmentErrors(errs);
+    if (errs.root || Object.keys(errs.byKey).length > 0) return;
+    setTab("cost");
+  };
 
   return (
     <div className="screen travel-new-screen">
@@ -110,31 +147,84 @@ export default function TravelNewPage({ onDone }: { onDone?: () => void } = {}) 
         {tab === "basic" ? (
           <>
             <div className="owner-line">
-              <label className="form-field">
+              <label className={`form-field ${basicErrors.projectId ? "has-error" : ""}`}>
                 <span>所属项目 *</span>
-                {preProjectId ? <LockedProjectInput projectId={projectId} /> : <ProjectSelect value={projectId} onChange={setProjectId} />}
+                {preProjectId ? (
+                  <LockedProjectInput projectId={projectId} />
+                ) : (
+                  <ProjectSelect
+                    value={projectId}
+                    onChange={(v) => {
+                      setProjectId(v);
+                      clearBasicError("projectId");
+                    }}
+                  />
+                )}
+                {basicErrors.projectId ? (
+                  <span className="field-inline-error" role="alert">{basicErrors.projectId}</span>
+                ) : null}
               </label>
-              <label className="form-field">
+              <label className={`form-field ${basicErrors.destination ? "has-error" : ""}`}>
                 <span>目的地 *</span>
-                <input value={destination} onChange={(e) => setDestination(e.target.value)} />
+                <input
+                  value={destination}
+                  onChange={(e) => {
+                    setDestination(e.target.value);
+                    clearBasicError("destination");
+                  }}
+                />
+                {basicErrors.destination ? (
+                  <span className="field-inline-error" role="alert">{basicErrors.destination}</span>
+                ) : null}
               </label>
             </div>
-            <label className="form-field">
+            <label className={`form-field ${basicErrors.reason ? "has-error" : ""}`}>
               <span>出差事由 *</span>
-              <textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
+              <textarea
+                rows={2}
+                value={reason}
+                onChange={(e) => {
+                  setReason(e.target.value);
+                  clearBasicError("reason");
+                }}
+              />
+              {basicErrors.reason ? (
+                <span className="field-inline-error" role="alert">{basicErrors.reason}</span>
+              ) : null}
             </label>
             <div className="owner-line">
-              <label className="form-field">
+              <label className={`form-field ${basicErrors.startOn ? "has-error" : ""}`}>
                 <span>开始日期 *</span>
-                <input type="date" value={startOn} onChange={(e) => setStartOn(e.target.value)} />
+                <input
+                  type="date"
+                  value={startOn}
+                  onChange={(e) => {
+                    setStartOn(e.target.value);
+                    clearBasicError("startOn");
+                    clearBasicError("endOn");
+                  }}
+                />
+                {basicErrors.startOn ? (
+                  <span className="field-inline-error" role="alert">{basicErrors.startOn}</span>
+                ) : null}
               </label>
-              <label className="form-field">
+              <label className={`form-field ${basicErrors.endOn ? "has-error" : ""}`}>
                 <span>结束日期 *</span>
-                <input type="date" value={endOn} onChange={(e) => setEndOn(e.target.value)} />
+                <input
+                  type="date"
+                  value={endOn}
+                  onChange={(e) => {
+                    setEndOn(e.target.value);
+                    clearBasicError("endOn");
+                  }}
+                />
+                {basicErrors.endOn ? (
+                  <span className="field-inline-error" role="alert">{basicErrors.endOn}</span>
+                ) : null}
               </label>
             </div>
             <div className="row-ops">
-              <button className="primary-action" onClick={() => setTab("segments")}>
+              <button type="button" className="primary-action" onClick={handleNextFromBasic}>
                 下一步：行程段
                 <ArrowRight size={15} />
               </button>
@@ -146,92 +236,104 @@ export default function TravelNewPage({ onDone }: { onDone?: () => void } = {}) 
           <>
             <div className="form-field">
               <span>分段行程 *（按时间顺序；段内与段间不得时间倒挂，由服务端校验）</span>
-              {segments.map((s, idx) => (
-                <div className="segment-card" key={s.key}>
-                  <div className="segment-card-head">
-                    <span className="segment-seq">行程段 #{idx + 1}</span>
-                    {segments.length > 1 ? (
-                      <button
-                        type="button"
-                        className="icon-button"
-                        aria-label="删除行程段"
-                        onClick={() =>
-                          setSegments((prev) =>
-                            prev
-                              .filter((x) => x.key !== s.key)
-                              .map((x, i) => ({ ...x, seq: i + 1 })),
-                          )
-                        }
-                      >
-                        <X size={15} />
-                      </button>
-                    ) : null}
+              {segmentErrors.root ? (
+                <span className="field-inline-error" role="alert">{segmentErrors.root}</span>
+              ) : null}
+              {segments.map((s, idx) => {
+                const rowErr = segmentErrors.byKey[s.key];
+                return (
+                  <div className="segment-card" key={s.key}>
+                    <div className="segment-card-head">
+                      <span className="segment-seq">行程段 #{idx + 1}</span>
+                      {segments.length > 1 ? (
+                        <button
+                          type="button"
+                          className="icon-button"
+                          aria-label="删除行程段"
+                          onClick={() =>
+                            setSegments((prev) =>
+                              prev
+                                .filter((x) => x.key !== s.key)
+                                .map((x, i) => ({ ...x, seq: i + 1 })),
+                            )
+                          }
+                        >
+                          <X size={15} />
+                        </button>
+                      ) : null}
+                    </div>
+                    <div className="segment-grid-3">
+                      <label className="form-field">
+                        <span>行程类型 *</span>
+                        <select
+                          value={s.type}
+                          aria-label="行程类型"
+                          onChange={(e) => updateSegment(s.key, { type: e.target.value as never })}
+                        >
+                          {SEGMENT_TYPE.map((t) => (
+                            <option key={t} value={t}>
+                              {SEGMENT_TYPE_LABEL[t]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="form-field">
+                        <span>出发地</span>
+                        <input
+                          value={s.fromPlace}
+                          placeholder="如：北京"
+                          aria-label="出发地"
+                          onChange={(e) => updateSegment(s.key, { fromPlace: e.target.value })}
+                        />
+                      </label>
+                      <label className="form-field">
+                        <span>目的地</span>
+                        <input
+                          value={s.toPlace}
+                          placeholder="如：上海"
+                          aria-label="行程目的地"
+                          onChange={(e) => updateSegment(s.key, { toPlace: e.target.value })}
+                        />
+                      </label>
+                    </div>
+                    <div className="segment-grid-2">
+                      <label className={`form-field ${rowErr?.startAt ? "has-error" : ""}`}>
+                        <span>开始时间 *</span>
+                        <input
+                          type="datetime-local"
+                          value={s.startAt}
+                          aria-label="段开始时间"
+                          onChange={(e) => updateSegment(s.key, { startAt: e.target.value })}
+                        />
+                        {rowErr?.startAt ? (
+                          <span className="field-inline-error" role="alert">{rowErr.startAt}</span>
+                        ) : null}
+                      </label>
+                      <label className={`form-field ${rowErr?.endAt ? "has-error" : ""}`}>
+                        <span>结束时间 *</span>
+                        <input
+                          type="datetime-local"
+                          value={s.endAt}
+                          aria-label="段结束时间"
+                          onChange={(e) => updateSegment(s.key, { endAt: e.target.value })}
+                        />
+                        {rowErr?.endAt ? (
+                          <span className="field-inline-error" role="alert">{rowErr.endAt}</span>
+                        ) : null}
+                      </label>
+                    </div>
+                    <label className="form-field">
+                      <span>行程说明（选填）</span>
+                      <input
+                        value={s.description}
+                        placeholder="如：航班/车次、拜访安排等"
+                        aria-label="行程说明"
+                        onChange={(e) => updateSegment(s.key, { description: e.target.value })}
+                      />
+                    </label>
                   </div>
-                  <div className="segment-grid-3">
-                    <label className="form-field">
-                      <span>行程类型 *</span>
-                      <select
-                        value={s.type}
-                        aria-label="行程类型"
-                        onChange={(e) => updateSegment(s.key, { type: e.target.value as never })}
-                      >
-                        {SEGMENT_TYPE.map((t) => (
-                          <option key={t} value={t}>
-                            {SEGMENT_TYPE_LABEL[t]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="form-field">
-                      <span>出发地</span>
-                      <input
-                        value={s.fromPlace}
-                        placeholder="如：北京"
-                        aria-label="出发地"
-                        onChange={(e) => updateSegment(s.key, { fromPlace: e.target.value })}
-                      />
-                    </label>
-                    <label className="form-field">
-                      <span>目的地</span>
-                      <input
-                        value={s.toPlace}
-                        placeholder="如：上海"
-                        aria-label="行程目的地"
-                        onChange={(e) => updateSegment(s.key, { toPlace: e.target.value })}
-                      />
-                    </label>
-                  </div>
-                  <div className="segment-grid-2">
-                    <label className="form-field">
-                      <span>开始时间 *</span>
-                      <input
-                        type="datetime-local"
-                        value={s.startAt}
-                        aria-label="段开始时间"
-                        onChange={(e) => updateSegment(s.key, { startAt: e.target.value })}
-                      />
-                    </label>
-                    <label className="form-field">
-                      <span>结束时间 *</span>
-                      <input
-                        type="datetime-local"
-                        value={s.endAt}
-                        aria-label="段结束时间"
-                        onChange={(e) => updateSegment(s.key, { endAt: e.target.value })}
-                      />
-                    </label>
-                  </div>
-                  <label className="form-field">
-                    <span>行程说明（选填）</span>
-                    <input
-                      value={s.description}
-                      placeholder="如：航班/车次、拜访安排等"
-                      aria-label="行程说明"
-                      onChange={(e) => updateSegment(s.key, { description: e.target.value })}
-                    />
-                  </label>
-                </div>
-              ))}
+                );
+              })}
               <button
                 type="button"
                 className="secondary-action"
@@ -241,8 +343,8 @@ export default function TravelNewPage({ onDone }: { onDone?: () => void } = {}) 
               </button>
             </div>
             <div className="row-ops">
-              <button className="secondary-action" onClick={() => setTab("basic")}>上一步：基本</button>
-              <button className="primary-action" onClick={() => setTab("cost")}>
+              <button type="button" className="secondary-action" onClick={() => setTab("basic")}>上一步：基本</button>
+              <button type="button" className="primary-action" onClick={handleNextFromSegments}>
                 下一步：费用与借款
                 <ArrowRight size={15} />
               </button>
@@ -264,47 +366,38 @@ export default function TravelNewPage({ onDone }: { onDone?: () => void } = {}) 
                 />
               </label>
               <label className="check-field compact" style={{ alignSelf: "end" }}>
-                <input type="checkbox" checked={borrow} onChange={(e) => setBorrow(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={borrow}
+                  onChange={(e) => {
+                    setBorrow(e.target.checked);
+                    if (!e.target.checked) setCostErrors({});
+                  }}
+                />
                 借款出差
               </label>
             </div>
             {borrow ? (
-              <label className="form-field">
+              <label className={`form-field ${costErrors.borrowYuan ? "has-error" : ""}`}>
                 <span>借款金额（元）*</span>
                 <input
                   type="number"
                   min="0.01"
                   step="0.01"
                   value={borrowYuan}
-                  onChange={(e) => setBorrowYuan(e.target.value)}
+                  onChange={(e) => {
+                    setBorrowYuan(e.target.value);
+                    if (costErrors.borrowYuan) setCostErrors({});
+                  }}
                 />
+                {costErrors.borrowYuan ? (
+                  <span className="field-inline-error" role="alert">{costErrors.borrowYuan}</span>
+                ) : null}
               </label>
             ) : null}
             {error ? (
               <p className="form-error" role="alert">
                 {error}
-                {errorTab && errorTab !== tab ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTab(errorTab);
-                      setError(null);
-                      setErrorTab(null);
-                    }}
-                    style={{
-                      marginLeft: 10,
-                      background: "none",
-                      border: "none",
-                      color: "var(--accent, #1d4ed8)",
-                      cursor: "pointer",
-                      padding: 0,
-                      textDecoration: "underline",
-                      fontSize: "inherit",
-                    }}
-                  >
-                    去完善「{TABS.find(([k]) => k === errorTab)?.[1]}」
-                  </button>
-                ) : null}
               </p>
             ) : null}
             <div className="row-ops">
@@ -314,23 +407,24 @@ export default function TravelNewPage({ onDone }: { onDone?: () => void } = {}) 
                 className="primary-action"
                 disabled={mutations.create.isPending}
                 onClick={() => {
-                  const check = getMissingTravelFields({
-                    projectId,
-                    destination,
-                    reason,
-                    startOn,
-                    endOn,
-                    segments,
-                    borrow,
-                    borrowYuan,
-                  });
-                  if (check.missing.length > 0) {
-                    setError(`请先完善以下必填项：${check.missing.join("、")}`);
-                    setErrorTab(check.firstTab);
+                  const bErr = validateTravelBasic({ projectId, destination, reason, startOn, endOn });
+                  if (Object.keys(bErr).length > 0) {
+                    setBasicErrors(bErr);
+                    setTab("basic");
+                    return;
+                  }
+                  const sErr = validateTravelSegments(segments);
+                  if (sErr.root || Object.keys(sErr.byKey).length > 0) {
+                    setSegmentErrors(sErr);
+                    setTab("segments");
+                    return;
+                  }
+                  const cErr = validateTravelCost({ borrow, borrowYuan });
+                  if (Object.keys(cErr).length > 0) {
+                    setCostErrors(cErr);
                     return;
                   }
                   setError(null);
-                  setErrorTab(null);
                   const estimatedCostCents =
                     estimatedYuan && Number(estimatedYuan) > 0 ? Math.round(Number(estimatedYuan) * 100) : null;
                   const borrowAmountCents =
