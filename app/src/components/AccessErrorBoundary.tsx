@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Component, Suspense, lazy } from "react";
 import { Navigate } from "react-router";
 
+import { isChunkLoadError, tryReloadOnceForChunkError } from "../lib/chunk-recovery";
 import { isAccessDeniedOrGone, isAuthRequired, queryClient } from "../lib/trpc";
 
 const NotFoundPage = lazy(() => import("../pages/NotFoundPage"));
@@ -27,6 +28,12 @@ export class AccessErrorBoundary extends Component<BoundaryProps, BoundaryState>
     return { error };
   }
 
+  override componentDidCatch(error: unknown) {
+    if (isChunkLoadError(error)) {
+      tryReloadOnceForChunkError();
+    }
+  }
+
   override render() {
     const { error } = this.state;
     if (error !== null && error !== undefined) {
@@ -39,6 +46,20 @@ export class AccessErrorBoundary extends Component<BoundaryProps, BoundaryState>
       }
       if (isAuthRequired(error)) {
         return <Navigate to="/login" replace state={{ from: this.props.from }} />;
+      }
+      if (isChunkLoadError(error)) {
+        return (
+          <div className="error-state" role="alert">
+            <strong>系统已更新至新版本</strong>
+            <p>当前标签页加载了旧版前端资源，请刷新页面以加载最新内容。</p>
+            <button
+              className="primary-action"
+              onClick={() => window.location.reload()}
+            >
+              立即刷新页面
+            </button>
+          </div>
+        );
       }
       return (
         <div className="error-state" role="alert">

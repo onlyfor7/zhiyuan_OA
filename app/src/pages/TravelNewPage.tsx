@@ -142,63 +142,89 @@ export default function TravelNewPage({ onDone }: { onDone?: () => void } = {}) 
             <div className="form-field">
               <span>分段行程 *（按时间顺序；段内与段间不得时间倒挂，由服务端校验）</span>
               {segments.map((s, idx) => (
-                <div className="segment-row" key={s.key}>
-                  <span className="segment-seq">#{idx + 1}</span>
-                  <select
-                    value={s.type}
-                    aria-label="行程类型"
-                    onChange={(e) => updateSegment(s.key, { type: e.target.value as never })}
-                  >
-                    {SEGMENT_TYPE.map((t) => (
-                      <option key={t} value={t}>
-                        {SEGMENT_TYPE_LABEL[t]}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    value={s.fromPlace}
-                    placeholder="出发地"
-                    aria-label="出发地"
-                    onChange={(e) => updateSegment(s.key, { fromPlace: e.target.value })}
-                  />
-                  <input
-                    value={s.toPlace}
-                    placeholder="目的地"
-                    aria-label="行程目的地"
-                    onChange={(e) => updateSegment(s.key, { toPlace: e.target.value })}
-                  />
-                  <input
-                    type="datetime-local"
-                    value={s.startAt}
-                    aria-label="段开始时间"
-                    onChange={(e) => updateSegment(s.key, { startAt: e.target.value })}
-                  />
-                  <input
-                    type="datetime-local"
-                    value={s.endAt}
-                    aria-label="段结束时间"
-                    onChange={(e) => updateSegment(s.key, { endAt: e.target.value })}
-                  />
-                  <input
-                    value={s.description}
-                    placeholder="说明（选填）"
-                    aria-label="行程说明"
-                    onChange={(e) => updateSegment(s.key, { description: e.target.value })}
-                  />
-                  <button
-                    type="button"
-                    className="icon-button"
-                    aria-label="删除行程段"
-                    onClick={() =>
-                      setSegments((prev) =>
-                        prev
-                          .filter((x) => x.key !== s.key)
-                          .map((x, i) => ({ ...x, seq: i + 1 })),
-                      )
-                    }
-                  >
-                    <X size={15} />
-                  </button>
+                <div className="segment-card" key={s.key}>
+                  <div className="segment-card-head">
+                    <span className="segment-seq">行程段 #{idx + 1}</span>
+                    {segments.length > 1 ? (
+                      <button
+                        type="button"
+                        className="icon-button"
+                        aria-label="删除行程段"
+                        onClick={() =>
+                          setSegments((prev) =>
+                            prev
+                              .filter((x) => x.key !== s.key)
+                              .map((x, i) => ({ ...x, seq: i + 1 })),
+                          )
+                        }
+                      >
+                        <X size={15} />
+                      </button>
+                    ) : null}
+                  </div>
+                  <div className="segment-grid-3">
+                    <label className="form-field">
+                      <span>行程类型 *</span>
+                      <select
+                        value={s.type}
+                        aria-label="行程类型"
+                        onChange={(e) => updateSegment(s.key, { type: e.target.value as never })}
+                      >
+                        {SEGMENT_TYPE.map((t) => (
+                          <option key={t} value={t}>
+                            {SEGMENT_TYPE_LABEL[t]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="form-field">
+                      <span>出发地</span>
+                      <input
+                        value={s.fromPlace}
+                        placeholder="如：北京"
+                        aria-label="出发地"
+                        onChange={(e) => updateSegment(s.key, { fromPlace: e.target.value })}
+                      />
+                    </label>
+                    <label className="form-field">
+                      <span>目的地</span>
+                      <input
+                        value={s.toPlace}
+                        placeholder="如：上海"
+                        aria-label="行程目的地"
+                        onChange={(e) => updateSegment(s.key, { toPlace: e.target.value })}
+                      />
+                    </label>
+                  </div>
+                  <div className="segment-grid-2">
+                    <label className="form-field">
+                      <span>开始时间 *</span>
+                      <input
+                        type="datetime-local"
+                        value={s.startAt}
+                        aria-label="段开始时间"
+                        onChange={(e) => updateSegment(s.key, { startAt: e.target.value })}
+                      />
+                    </label>
+                    <label className="form-field">
+                      <span>结束时间 *</span>
+                      <input
+                        type="datetime-local"
+                        value={s.endAt}
+                        aria-label="段结束时间"
+                        onChange={(e) => updateSegment(s.key, { endAt: e.target.value })}
+                      />
+                    </label>
+                  </div>
+                  <label className="form-field">
+                    <span>行程说明（选填）</span>
+                    <input
+                      value={s.description}
+                      placeholder="如：航班/车次、拜访安排等"
+                      aria-label="行程说明"
+                      onChange={(e) => updateSegment(s.key, { description: e.target.value })}
+                    />
+                  </label>
                 </div>
               ))}
               <button

@@ -933,7 +933,34 @@
   align-items: center;
   margin: 8px 0;
 }
-.segment-seq { font-family: "SFMono-Regular", Consolas, monospace; font-size: 10px; color: var(--muted); }
+.segment-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  margin: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-soft, #f8fafc);
+}
+.segment-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.segment-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.segment-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.segment-card .form-field { margin: 0; min-width: 0; }
+.segment-card select,
+.segment-card input { width: 100%; min-width: 0; box-sizing: border-box; }
+.segment-seq { font-family: "SFMono-Regular", Consolas, monospace; font-size: 11px; font-weight: 600; color: var(--muted); }
 .segment-row select,
 .segment-row input { height: 34px; border: 1px solid #cbd2db; border-radius: 4px; padding: 0 8px; font-size: 10px; background: var(--surface); min-width: 0; }
 .segment-table { border: 1px solid var(--line); margin-top: 12px; }
@@ -959,6 +986,8 @@
   .travel-grid { grid-template-columns: 1fr; }
   .action-add { grid-template-columns: 1fr 1fr; }
   .segment-row { grid-template-columns: 30px 1fr 1fr; }
+  .segment-grid-3,
+  .segment-grid-2 { grid-template-columns: 1fr; }
   .participant-row { grid-template-columns: 1fr 34px; }
   .role-switch { grid-column: 1 / 3; }
   .segment-table { overflow-x: auto; }
@@ -1572,7 +1601,9 @@ a.text-action:focus-visible::after, button.text-action:focus-visible::after { ri
 .ux-skeleton.line { height: 14px; }
 .ux-skeleton.card { height: 72px; }
 @keyframes ux-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-.decision-modal.ux-modal-wide { max-width: 640px; }
+.decision-modal.ux-modal-wide { max-width: 760px; width: min(760px, calc(100vw - 32px)); }
+.p9a-embed .screen { padding: 0; max-width: none; min-height: 0; }
+.p9a-embed .screen-heading { display: none; }
 .ux-density-ops { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ux-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .ux-seg button { border: 0; background: var(--surface); padding: 5px 14px; font-size: 11px; cursor: pointer; }
