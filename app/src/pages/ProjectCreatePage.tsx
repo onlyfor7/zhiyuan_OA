@@ -86,7 +86,7 @@ export default function ProjectCreatePage() {
         <div className="pending-box">
           <p className="context-note">
             当前账号（{me.data.user.name}）无立项权限：project.create 要求 partner 或系统管理员角色
-            （arch/02 §4.1 v1.2 冻结语义）。立项权归属属律所确认项（§18）。如需立项请联系合伙人或系统管理员。
+            立项权限归律所统一确认。如需立项请联系合伙人或系统管理员。
           </p>
         </div>
         <div className="drawer-actions" style={{ justifyContent: "flex-start", marginTop: 16 }}>

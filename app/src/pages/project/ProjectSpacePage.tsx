@@ -37,7 +37,7 @@ const FUTURE_TABS = [
 export function FutureTab({ label }: { label: string }) {
   return (
     <section className="future-tab">
-      <NotConnected hint={`「${label}」功能将在后续迭代接入真实数据（迭代 2–4）`} />
+      <NotConnected hint={`「${label}」的项目聚合视图将在后续版本提供；当前可从顶部导航进入对应功能。`} />
     </section>
   );
 }

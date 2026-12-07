@@ -85,6 +85,7 @@ export const REPORT_META: Array<ReportMeta> = [
   },
   {
     key: "project_costing",
+    label: (l) => l.replace(/（分）$/, "（元）").replace(/，分）$/, "）"),
     title: "项目收支核算表",
     eyebrow: "REPORTS · PROJECT COSTING",
     desc: "收入（签约）/已回款（净额）/应收余额/直接成本/人力成本/毛利双口径——直调 9d costing 同一函数，禁自写公式。",
@@ -96,6 +97,7 @@ export const REPORT_META: Array<ReportMeta> = [
   },
   {
     key: "receivable_aging",
+    label: (l) => l.replace(/（分）$/, "（元）").replace(/，分）$/, "）"),
     title: "收款账龄分析",
     eyebrow: "REPORTS · RECEIVABLE AGING",
     desc: "客户×四桶账龄（0-30/31-60/61-90/90+，宽限 7 天同 fin 配置）色阶表；逾期合计降序。",
@@ -107,6 +109,7 @@ export const REPORT_META: Array<ReportMeta> = [
   },
   {
     key: "expense_category",
+    label: (l) => l.replace(/（分）$/, "（元）").replace(/，分）$/, "）"),
     title: "费用类别分析",
     eyebrow: "REPORTS · EXPENSE CATEGORY",
     desc: "费用类别×月度交叉表（approved_pending_payment+paid 口径）；member=本人口径。",
@@ -118,6 +121,7 @@ export const REPORT_META: Array<ReportMeta> = [
   },
   {
     key: "monthly_cashflow",
+    label: (l) => l.replace(/（分）$/, "（元）").replace(/，分）$/, "）"),
     title: "月度收支汇总",
     eyebrow: "REPORTS · MONTHLY CASHFLOW",
     desc: "收=registered 回款、支=EXPENSE_RECOGNIZED 确认实际额、净额=收−支（台账同源口径）。",
@@ -163,7 +167,7 @@ export const REPORT_META: Array<ReportMeta> = [
     mini: "funnel",
     miniValueKey: "count",
     /** §20.4 观察项：金额列按元呈现，列头「（分）」标签统一改「（元）」 */
-    label: (l) => l.replace(/（分）$/, "（元）"),
+    label: (l) => l.replace(/（分）$/, "（元）").replace(/，分）$/, "）"),
     cell: (k, v) => (FUNNEL_MONEY.has(k) ? cents(v) : num(v)),
     summary: (k, v) => (["openAmount"].includes(k) ? cents(v) : num(v)),
   },
@@ -176,6 +180,8 @@ export const REPORT_META: Array<ReportMeta> = [
     filters: {},
     mini: "hbars",
     miniValueKey: "contractSum",
+    label: (l) => l.replace(/（分）$/, "（元）").replace(/，分）$/, "）"),
+
     cell: (k, v) => (CONTRIB_MONEY.has(k) ? cents(v) : raw(v)),
     summary: (k, v) => (["contractSum", "receivedSum"].includes(k) ? cents(v) : num(v)),
   },

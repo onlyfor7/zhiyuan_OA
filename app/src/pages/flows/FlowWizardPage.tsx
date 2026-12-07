@@ -533,7 +533,7 @@ function WizardPreview({ state, onClose }: { state: WizardState; onClose: () => 
           <small>
             {n.type === "approval"
               ? n.approvalType === "manual"
-                ? `${APPROVER_KIND_LABEL[n.approver.kind] ?? n.approver.kind}：${approverSummary(n.approver, (k) => GLOBAL_ROLE_LABEL[k] ?? k)}`
+                ? approverSummary(n.approver, (k) => GLOBAL_ROLE_LABEL[k] ?? k)
                 : n.approvalType === "auto_pass"
                   ? "自动通过"
                   : "自动拒绝"

@@ -7,7 +7,6 @@ import { formatYuan } from "../../api/reference";
 import { BudgetBar } from "../../components/finance";
 import { canViewFinance } from "../../lib/permissions";
 import { ChevronRight } from "lucide-react";
-import { NotConnected } from "../../components/NotConnected";
 import { useSpaceParams } from "./space-context";
 
 /** 项目空间·总览页签：project.overview 真实聚合（arch/04 §5） */
@@ -95,7 +94,56 @@ export default function OverviewTab() {
               <h2>进度与质量闭环</h2>
             </div>
           </div>
-          <NotConnected hint="整体完成度与质量明细见「计划」「质量」页签；统计口径由服务端统一计算" />
+          {(() => {
+            const ps = o.progressSummary;
+            return (
+              <div className="overview-progress">
+                <div className="overview-progress-head">
+                  <span className="section-label">整体完成度</span>
+                  <strong>{ps.completionPct === null ? "暂无任务" : `${ps.completionPct}%`}</strong>
+                </div>
+                {ps.completionPct !== null ? (
+                  <div
+                    className="overview-progress-bar"
+                    role="progressbar"
+                    aria-valuenow={ps.completionPct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={`整体完成度 ${ps.completionPct}%`}
+                  >
+                    <i style={{ width: `${ps.completionPct}%` }} />
+                  </div>
+                ) : (
+                  <p className="context-note">添加任务后自动计算完成度。</p>
+                )}
+                <div className="metric-strip">
+                  <div>
+                    <span>待开始</span>
+                    <strong>{ps.pendingTasks}</strong>
+                  </div>
+                  <div>
+                    <span>进行中</span>
+                    <strong>{ps.inProgressTasks}</strong>
+                  </div>
+                  <div>
+                    <span>完成</span>
+                    <strong>{ps.doneTasks}</strong>
+                    <small>共 {ps.totalTasks} 项</small>
+                  </div>
+                  <div>
+                    <span>逾期</span>
+                    <strong className={ps.overdueTasks > 0 ? "risk-number" : ""}>{ps.overdueTasks}</strong>
+                  </div>
+                  <div>
+                    <span>开放质量问题</span>
+                    <strong>{ps.openQualityIssues}</strong>
+                    <small>阻断 {ps.blockingQualityIssues} 项</small>
+                  </div>
+                </div>
+                <small className="toolbar-hint">{ps.basis}；明细见「计划」「质量」页签。</small>
+              </div>
+            );
+          })()}
         </section>
         {allowed && overview.data?.budgetSummary ? (
           <section>

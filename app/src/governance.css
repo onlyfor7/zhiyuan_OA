@@ -20,6 +20,8 @@
   white-space: nowrap;
   position: relative;
   transition: color 160ms;
+  /* D-21-3-1：页签项不被 flex 压缩——保持内容宽度由容器横滚承载，杜绝标签叠压 */
+  flex: none;
 }
 .space-tabs a:hover {
   color: var(--ink);
@@ -2503,6 +2505,8 @@ h2, .context-heading h2, .section-heading h2 { font-size: var(--fs-h2); }
   .icon-button, .help-icon, .p9a-pill, .p9a-icon, .p9a-show-all, .rep-back, a.icon-button, a[href] { min-height: 44px; }
   .icon-button, .help-icon, .p9a-icon { min-width: 44px; }
   a[href] { display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; margin: 0 -10px; min-width: 44px; }
+  /* D-21-3-1：横滚页签条不复用负边距触控扩展——相邻标签会叠压；页签自身宽度已 ≥44px */
+  .space-tabs a { margin: 0; }
   .text-action { min-width: 44px; justify-content: center; }
   .form-field input:not([type="checkbox"]):not([type="radio"]), .form-field select,
   input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { min-height: 44px; }
@@ -2727,4 +2731,15 @@ button.vf-branch-add { border-style: dashed; }
   .fw-preview-body { grid-template-columns: 1fr; }
   .fw-radio-cards { grid-template-columns: 1fr; }
   .fw-palette-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* —— 迭代21-03：总览进度卡 + 项目空间页签小屏微调 —— */
+.overview-progress { display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: #fff; }
+.overview-progress-head { display: flex; align-items: baseline; justify-content: space-between; }
+.overview-progress-head strong { font-size: 24px; font-weight: 700; color: var(--ink); }
+.overview-progress-bar { height: 8px; border-radius: 999px; background: #eef2f7; overflow: hidden; }
+.overview-progress-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #60a5fa, #2563eb); transition: width 240ms ease-out; }
+@media (max-width: 820px) {
+  .space-tabs { margin-top: 12px; }
+  .space-tabs a { padding: 10px 10px; }
 }

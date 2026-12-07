@@ -194,7 +194,7 @@ function NodeCard({ node, onOpen, onDelete }: { node: V2Node; onOpen: () => void
   const summary =
     node.type === "approval"
       ? node.approvalType === "manual"
-        ? `${APPROVER_KIND_LABEL[node.approver.kind] ?? node.approver.kind}：${approverSummary(node.approver, (k) => GLOBAL_ROLE_LABEL[k] ?? k)} · ${node.countersign === "all" ? "全部通过" : "任一通过"}`
+        ? `${approverSummary(node.approver, (k) => GLOBAL_ROLE_LABEL[k] ?? k)} · ${node.countersign === "all" ? "全部通过" : "任一通过"}`
         : node.approvalType === "auto_pass"
           ? "自动通过"
           : "自动拒绝"

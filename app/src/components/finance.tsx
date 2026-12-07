@@ -31,7 +31,7 @@ export function BudgetBar({ aggregate }: { aggregate: Aggregate }) {
     return (
       <div className="budget-bar-wrap">
         <p className="no-budget-note">未设预算</p>
-        <p className="context-note">该项目尚无生效预算；可用额度与执行率不适用（非余额为零）。</p>
+        <p className="context-note">该项目尚无生效预算，添加预算后可查看可用额度与执行率。</p>
       </div>
     );
   }
