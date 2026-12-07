@@ -5,7 +5,7 @@
 
 ## 当前迭代
 
-**迭代 21 · 两大模块 UX 加固与上线适用**（**21-01 后端工单已发布**——用户指令：项目全周期管理+审批流配置本周具备上线适用条件；走查实证清单与五棒计划见交接记录迭代21-00；基线 main fcf672d 含协作者合并）
+**迭代 21 · 两大模块 UX 加固与上线适用**（**21-02 前端 A 棒已发布**——21-01 验收通过：横幅 0/10+5xx=0 实证、progressSummary 就位、O-20-5-12 修复+存量 99 条闭环、根 370 全绿；前端会话认领 `docs/work-orders/迭代21/02-前端会话-审批流UX重做.md`）
 
 **迭代 20 · 审批流飞书化重构**（**已收口** 2026-11-18——20-01~20-05b 全部通过；R1–R4 缺陷复验双程全绿；九项缺陷七项修复关闭、两项转迭代 21；根 352 全绿+外测 prod 修复后形态运行中）
 
@@ -137,8 +137,8 @@
 | 工单 | 会话 | 状态 | 认领人 | 日期 | 备注 |
 |---|---|---|---|---|---|
 | 21-00 走查与计划 | 架构 | **通过（用户确认）** | 架构会话 | 2026-12-07 | 远端同步评估（协作者合并 fcf672d 366 全绿）+两模块走查 9 项实证+五棒计划，用户确认开工 |
-| 21-01 服务端加固 | 后端 | **已发布** | 待认领 | 2026-12-07 | `docs/work-orders/迭代21/01-后端会话-服务端加固.md`：向导 500 横幅排查/总览数据未接入口径/O-20-5-12 rv 漂移/dv 列回填/重名 409 |
-| 21-02 审批流 UX 重做 | 前端 | 未认领 | | | 待 21-01 通过 |
+| 21-01 服务端加固 | 后端 | **通过** | 后端会话 | 2026-12-07 | 架构复核：横幅根因（dev 热重启杀请求×粘性错误态）成立+探针 0/10 实证；withdraw handlerFor 兜底读码成立；存量 99 条受控闭环；dv 回填幂等；重名 409；根 370 复跑全绿 |
+| 21-02 审批流 UX 重做 | 前端 | **已发布** | 待认领 | 2026-12-07 | `docs/work-orders/迭代21/02-前端会话-审批流UX重做.md`：表单设计步所见即所得重做/流程设计密度/更多设置与预览/粘性错误清除/内部引用清理/气泡避让 |
 | 21-03 项目全周期 UX | 前端 | 未认领 | | | 待 21-02 通过 |
 | 21-04 外测发布 | 部署 | 未认领 | | | 待 21-03 通过 |
 | 21-05 验收与手册同步 | 测试 | 未认领 | | | 待 21-04 通过 |
@@ -448,9 +448,9 @@
 | 2026-11-17 | 测试→前端 | **O-20-5-9（中）**：AI 流程草稿预填消费端缺失（stageFlowDraft 写 sessionStorage 无读者） | **裁定：真实前端缺陷，随 20-06b 修**（向导挂载消费草稿） | **半修复关闭**（06b 消费端已补；残余=AI DSL 产物仍为 v1 画布格式、向导拒识回落模板——转迭代 21 修 AI 提示词/模板产 v2 DSL） |
 | 2026-11-17 | 前端→架构 | **20-06b-G1（观察项）**：member 发起时 initiator_choice 需求摘要不可读（管理角色可解析流定义，member 走 fieldErrors 兜底）+user.list 无 ids/roleKeys 过滤 | **裁定：体验增强观察项，不阻塞收口**；转迭代 21 评估（choiceRequirement 公开摘要端点+user.list 过滤参数） | 转迭代 21 |
 | 2026-11-17 | 前端→架构 | **20-06b-G2**：org.units 无 leader 读写路径（update 仅 name/sort、tree 不返回 leader），O-20-5-3 前端无法 app-only 落地 | **裁定：真实服务端缺口，与 O-20-5-3 合并转迭代 21 打包** | 转迭代 21 |
-| 2026-11-17 | 部署→架构 | **O-20-4b-1**：forms.create 绑定流插入路径不维护 definition_version 列——prod 14 行内容 v2/列=1（双读按 definitionJson 内容分派，功能零影响；列失真属潜在隐患） | **裁定：技术债转迭代 21**（后端插入路径写 definition_version=2 + 数据按内容回填校准）；**运维禁令已确认：勿对这些行重跑 flow-v2 迁移脚本（v2 形输入必产 anomalies）** | 转迭代 21 |
-| 2026-11-18 | 测试→后端 | **O-20-5-12（中）**：generic_requests 行版本漂移——「实例 withdrawn 而请求仍 pending_approval」存量对 withdraw 全 rv 域 409（快照锁永不命中，非并发形态）；prod 13 条验收残留因此无法业务闭环 | **裁定：不阻塞迭代 20 收口**（13 条均为验收/复验残留非有机数据；新请求撤回链正常（cleanup withdraw×4 实证活路径可用）；其余 10 指标零增长达成）；**转迭代 21 首个后端棒（高优先）**：排查 rv 维护路径（onWithdrawn 同事务性+失同步根因）+修复+存量 13 条业务闭环（先诊断结论，闭环经业务端点或受控纠正扩展，禁裸 SQL），修复后复测计数零增长 | 转迭代 21（首棒） |
-| 2026-11-18 | 测试→后端 | **O-20-5-10（低）**：flow_definitions (name,version_no) 唯一违例裸 500（违 FK 违例映射 4xx 先例） | 转迭代 21（映射 409/400+用例） | 转迭代 21 |
+| 2026-11-17 | 部署→架构 | **O-20-4b-1**：forms.create 绑定流插入路径不维护 definition_version 列——prod 14 行内容 v2/列=1（双读按 definitionJson 内容分派，功能零影响；列失真属潜在隐患） | **裁定：技术债转迭代 21**（后端插入路径写 definition_version=2 + 数据按内容回填校准）；**运维禁令已确认：勿对这些行重跑 flow-v2 迁移脚本（v2 形输入必产 anomalies）** | **已修复关闭**（21-01：插入路径写 definition_version 随内容+dev 回填 373 行幂等校准） |
+| 2026-11-18 | 测试→后端 | **O-20-5-12（中）**：generic_requests 行版本漂移——「实例 withdrawn 而请求仍 pending_approval」存量对 withdraw 全 rv 域 409（快照锁永不命中，非并发形态）；prod 13 条验收残留因此无法业务闭环 | **裁定：不阻塞迭代 20 收口**（13 条均为验收/复验残留非有机数据；新请求撤回链正常（cleanup withdraw×4 实证活路径可用）；其余 10 指标零增长达成）；**转迭代 21 首个后端棒（高优先）**：排查 rv 维护路径（onWithdrawn 同事务性+失同步根因）+修复+存量 13 条业务闭环（先诊断结论，闭环经业务端点或受控纠正扩展，禁裸 SQL），修复后复测计数零增长 | **已修复关闭**（21-01：根因=engine.withdraw 裸 handlers.get 致 custom_form 撤回 onWithdrawn 跳过，改 handlerFor 兜底；存量 dev 99 条经 correctRecord 扩展对象闭环（closed=99/failed=0/审计 99）；prod 13 条同源残留待 21-04 部署后闭环） |
+| 2026-11-18 | 测试→后端 | **O-20-5-10（低）**：flow_definitions (name,version_no) 唯一违例裸 500（违 FK 违例映射 4xx 先例） | 转迭代 21（映射 409/400+用例） | **已修复关闭**（21-01：并发同名撞唯一与改名冲突均映射 409 STATE_CONFLICT，用例钉住） |
 | 2026-11-18 | 测试 | **O-20-5-11（观察）**：发布后表单或被「迟到的自动保存」回拨（发布竞态残余形态） | **裁定：观察项**；20-06b dirty 门控已大幅收窄，迭代 21 评估发布态只读锁 | 转迭代 21 |
 | 2026-11-17 | 测试→架构 | **O-20-5-3（观察）**：dept_head 无配置入口（org_units.leader_id 仅 DB 直改） | **裁定调整：转迭代 21 打包**（服务端无 org.units leader 写路径，前端会话边界内无法闭环——20-06b-G2 登记；21 包=后端 leader 读写端点+前端选择器） | 转迭代 21 |
 | 2026-11-16 | 后端→架构 | **G-20-2-1**：arch/14 §6 假定 `org_units.leader_id` 18-01 已就位，实测无此列——dept_head/to_dept_head 无存储 | **裁定：接受**（0017 追加式迁移合规，归属后端棒无碍；基线假定错误责任在架构，arch/14 §6 已修订标注 0017 落地） | **已关闭** |
@@ -509,6 +509,12 @@
 | 2026-10-29 | 前端 | 迭代 6 工单 04 登记偏差（4 项）：① 财务登记收款无项目参照端点（无收款记录的新项目 UI 不可登记）② admin userList 无 roles、停用行无恢复启用 UI ③ 申请单类型配置 member/partner 不可读（前端本地静态）④ 参照端点最小字段 | **裁定**：① 新增 `receipts.projectOptions`（finance/partner 参照级 {id,code,name}）——04b 后端 + 04c 前端替换下拉源；② userList 增 roles（04b）+ 停用行加启用按钮（04c，setEnabled(false) 已验证有效）；③ 新增 `genericRequest.types` 公开读端点（04b）+ 前端移除本地静态（04c）；④ 接受现状（参照端点最小字段即契约语义），关闭 | **已关闭**（04b 后端 + 04c 前端收口完成并走查取证） |
 
 ## 交接记录（新条目置顶，格式：日期｜会话｜工单｜内容）
+
+- 2026-12-07｜架构｜迭代21-01通过·21-02发布｜**21-01 服务端加固验收通过，21-02 前端 A 棒发布（当前唯一可执行任务）。** 复核：边界干净（7 文件仅 server/）；**§1 横幅根因成立**——dev tsx watch 热重启杀在途请求×前端粘性错误态叠加（prod 无此路径），后端以真实载荷回归钉住向导全路径「200 或如实 4xx」，探针实证 **bannerHits=0/10、5xx=0**（我独立复跑）；粘性清除归 21-02（已写入工单 §3 必做项）。**§2 未接入**=前端硬编码占位非数据缺口，progressSummary 结构化字段我 curl 实证就位（售前项目 3 任务/2 逾期/完成度 0%+basis 口径）。**§3 O-20-5-12** 根因=engine.withdraw 裸 handlers.get 致 custom_form 撤回业务回写跳过——handlerFor 兜底读码成立；存量 dev 99 条经 correctRecord 扩展对象全部业务闭环（禁裸 SQL 纪律守住），prod 13 条待 21-04 部署后闭环。**§4 dv 列**插入路径随内容+dev 回填 373 行幂等。**§5 重名 409**。仲裁表 O-20-5-12/O-20-4b-1/O-20-5-10 转已修复关闭。架构复跑四道门全绿：typecheck/build/db:migrate/根 **370/370**（server 322+app 48）。dev 栈排障留痕：vite 端口回退误占 3001 致 tsx EADDRINUSE 循环——清理后按序重启（先 server 后 app），教训入档。**21-02 要点**：表单设计步所见即所得重做（分组图标控件库+复用运行时渲染器+key 隐藏+拖拽+空态引导）/流程设计步密度/更多设置布局+末步按钮+预览实装/**粘性错误清除**/内部引用文案全库清理/气泡避让修复。
+
+
+
+- 2026-12-07｜后端｜迭代21-01｜**工单 01（两大模块服务端加固）完成，转「待验收」。** ① **§1 向导红横幅根因（探针+日志双重取证）**：Playwright 探针在当前 dev 连续装载零失败；根因链=**dev `tsx watch` 对 server/src 任意变更即重启**（日志实证 `change in ./src\... Restarting...`），重启窗口（1–3s）内**在途 mutation 被进程级杀死**→裸 500 且无服务端错误行（06a 两次实弹 500 均发生在脚本写文件触发 reload 的窗口，curl 60 连发零失败反证）；向导把一次性瞬时失败**钉入粘性 `error` 态**（saveNow 成功路径不清 error）→ 横幅跨帧持续。结论：横幅=dev 热重启瞬时杀请求 × 前端粘性错误态叠加，非向导装载逻辑缺陷；prod 无 tsx watch 不受此路径影响。修复面（server 边界内）：向导装载/保存全路径（forms.create/updateDraft/flow.getById）以向导真实载荷回归钉住「200 或如实 4xx fieldErrors，无裸 500」；粘性清除归 21-02 前端（error 态成功保存后清空）。**验收硬指标：连续 10 次装载 bannerHits=0/10、5xx=0**（探针 `e2e/probe-iter21-10loads.cjs`）。② **§2 总览「数据未接入」**：实证为前端硬编码占位（OverviewTab 无条件渲染 NotConnected），非数据缺口——`project.overview` 增 **`progressSummary` 结构化字段**（completionPct（无任务=null）/total/done/inProgress/pending/overdue/openQuality/blocking + basis 口径说明，与顶部计数同源），供 21-03 改友好文案；用例钉住售前项目完成度计算。③ **§3 O-20-5-12 rv 漂移**：根因=`engine.withdraw` 用裸 `handlers.get`——**custom_form:\* 实例撤回时 onWithdrawn 业务回写被跳过**（实例 withdrawn、请求永挂 pending_approval；rv=2 卡死机理：首撤提交成功但回写缺失，再撤 engine 409 回滚，被误读为 rv 永不命中）。修复=统一 `handlerFor` 兜底；**存量 99 条（dev 全量，含 13 条验收残留同源）经 admin.correctRecord 扩展对象 `genericRequest`（白名单 status、守卫=仅 pending_approval→withdrawn 且关联实例非 pending）全部业务闭环**——closed=99/failed=0/审计 99 行/remaining=0，**禁裸 SQL**；用例钉住 custom_form 撤回链+闭环+在途 409 守卫。④ **§4 dv 列维护**：forms.create 绑定流与 insertFlowDraftRow 插入均写 `definition_version`（随内容 schemaVersion=2→2）；dev 回填 **373 行漂移校准**（`WHERE definition_version=1 AND schemaVersion='2'`），二次执行 UPDATE 0 幂等，回执 before=373/after=0/v2 行 468。⑤ **§5 重名 409**：insertFlowDraftRow 并发同名撞 (name,version_no) 与 updateFlowDraft 改名撞唯一均映射 **409 STATE_CONFLICT**（原裸 500）；用例含并发两连发与改名冲突。**质量门逐条真实执行**：typecheck✓/build✓/db:migrate✓/根 test **370=322+48**（server 318+4 新、app 48，≥366 基线）。**遗留**：向导 error 粘性清除（21-02）；「流程管理员：系统管理员（sysadmin）——按 arch/14 §13」等内部术语界面暴露（21-02 引用清理）；dev 数据观感处置归 21-04。交 21-02 前端 A 棒。
 
 - 2026-11-26｜git 版本同步｜专项-git远端挂载与首次推送｜**远端挂载与首次全量推送完成，转「待验收」。** 远端 `git@github.com:onlyfor7/zhiyuan_OA.git`（GitHub 私有库，Deploy Key 写权限）；本机直连 github.com 的 22 与 443-TLS 均被拦，全程经 `ssh.github.com:443` 通道推送；凭据由用户直接提供，不入库、不回显、不写进任何项目文件。执行：挂 origin→推 main（`5aa9659`）→`refs/heads/iter*` 全量推送。校验：`git ls-remote origin` 共 104 行（HEAD+main+102 iter），远端 main 与本地 `git rev-parse main` 一致，远端 103 个分支 SHA 与本地逐一比对全等（排序规范化后 md5 相同）。**偏差说明**：工单预估「main+103 个 iter=104」，实测本地 iter 分支为 102 个（本地总分支 103 含 main），本地全量已推、远端完整镜像本地，无遗漏可推——104 行实为 HEAD+main+102 iter，请架构验收时按此口径核对。README.md 与 docs/开发环境.md 已各补「远端仓库与同步」节（clone 地址/main 唯一主干/日常 `git pull --ff-only`+任务分支 push）。收尾提交 `[部署] git 远端挂载与首次全量推送完成` 已随 main 推送同步；`D:\tmp\gitsync\` 临时副本已清理。
 
