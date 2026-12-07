@@ -118,7 +118,7 @@ export default function ProjectsPage() {
         ) : items.length === 0 ? (
           <EmptyGuide title="暂无可见项目">
             <EmptyStep index={1} text="联系合伙人/负责人在「系统配置中心」确认你已被加入项目成员。" />
-            <EmptyStep index={2} text="有立项权限的用户可从「项目全周期 → 新建项目」发起立项（partner/sysadmin）。" />
+            <EmptyStep index={2} text="有立项权限的用户可从「项目全周期 → 新建项目」发起立项（合伙人或系统管理员）。" />
             <EmptyStep index={3} text="加入项目后，驾驶舱与项目索引将自动出现项目脉搏。" />
           </EmptyGuide>
         ) : (
@@ -139,7 +139,7 @@ export default function ProjectsPage() {
               <span>{project.managerName}</span>
               <span
                 className={`badge badge-lifecycle-${project.lifecycleStatus}`}
-                title="arch/13 D5：preparing=售前阶段，in_progress=交付，closed=已关闭"
+                title="售前阶段 / 交付中 / 已关闭"
               >
                 {project.lifecycleStatus === "preparing" ? "售前" : project.lifecycleStatus === "in_progress" ? "交付" : "已关闭"}
               </span>

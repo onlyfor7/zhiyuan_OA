@@ -49,7 +49,7 @@ export default function ProjectCostingPage() {
         <div>
           <span className="eyebrow">FIN · PROJECT COSTING</span>
           <h1>项目核算</h1>
-          <p>口径=§7.3 冻结公式（服务端唯一实现 services/fin/costing）；毛利=已回款−直接−人力（另给签约口径）。</p>
+          <p>口径：已回款 − 直接成本 − 人力成本（另给签约口径）。</p>
         </div>
         <div className="title-actions" style={{ alignItems: "center", gap: 10 }}>
           {genFeedback ? (
@@ -136,7 +136,7 @@ export default function ProjectCostingPage() {
         <div className="metric-strip overview-strip" style={{ marginTop: 10 }} aria-label="成本分段">
           {segmented.map(([label, value]) => (
             <div key={label as string}>
-              <span>{label}（§5.5）</span>
+              <span>{label}</span>
               <strong className="mono">{formatYuan(value as number)} 元</strong>
               <small>{label === "总成本" ? "=售前+交付（与直接成本一致，不重记）" : "按费用发生日 vs 合同激活日分段"}</small>
             </div>

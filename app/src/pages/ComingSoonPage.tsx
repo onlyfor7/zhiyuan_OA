@@ -30,7 +30,7 @@ export default function ComingSoonPage() {
         </span>
         <span className="section-label">即将上线 · {SUB_MAP[domain] ?? "后续子迭代"}</span>
         <h1>{title}</h1>
-        <p>{sub || "该功能按 arch/12 迭代切分在对应子迭代落地。"}</p>
+        <p>{sub || "该功能将在后续版本上线，敬请期待。"}</p>
         <p className="context-note">
           所属域：{SUB_MAP[domain] ?? "后续子迭代"}——本页为占位卡，不建空页面；落地后同路由替换为真实页面。
         </p>

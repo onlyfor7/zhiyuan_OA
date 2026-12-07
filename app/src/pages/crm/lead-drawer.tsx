@@ -127,7 +127,7 @@ export function LeadConvertDialog({ lead, onClose }: { lead: { id: string; rowVe
               <span>售前（可选，指派后按矩阵取得项目售前范围）</span>
               <UserPicker value={presalesId} onChange={setPresalesId} placeholder="搜索售前" />
             </div>
-            <p className="context-note">商机成立即立项（arch/13 §5.3）：同事务建客户/事项/项目（售前 preparing+首版计划），项目负责人落 manager、销售 owner 落 member。</p>
+            <p className="context-note">商机成交即立项：系统自动建立客户、事项与项目并生成首版计划，项目负责人与销售归属同步就位。</p>
           </>
         ) : (
           <>

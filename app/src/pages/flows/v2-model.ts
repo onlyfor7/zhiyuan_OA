@@ -244,3 +244,16 @@ export function findInitiatorChoice(def: unknown): V2ChoiceRequirement | null {
   walk((def as V2Def).nodes ?? []);
   return found ?? { present: false, scope: null };
 }
+
+/** 审批人/抄送接收人策略中文名（节点卡摘要/预览共用） */
+export const APPROVER_KIND_LABEL: Record<string, string> = {
+  role: "角色",
+  user: "指定成员",
+  initiator_manager: "提交人直属上级",
+  project_manager: "项目负责人",
+  initiator_choice: "提交人自选（全员）",
+  initiator_self: "提交人本人",
+  dept_head: "提交人部门负责人",
+  manager_chain: "连续多级上级",
+  form_contact: "表单内联系人",
+};

@@ -135,7 +135,7 @@ export default function OpportunitiesPage() {
               <span>编号</span><span>商机</span><span>阶段</span><span>预计金额</span><span>赢率</span><span>负责人</span><span>更新</span><span />
             </div>
             <div className="p9a-ta-body">
-              {items.length === 0 ? <p className="list-note" style={{ padding: "16px 12px" }}>当前范围内暂无商机（arch/13 §4：仅列本人/管辖树/指派/全局范围）。</p> : null}
+              {items.length === 0 ? <p className="list-note" style={{ padding: "16px 12px" }}>当前范围内暂无商机（仅显示本人、管辖、指派范围内的数据）。</p> : null}
               {items.map((o) => (
                 <div
                   className="p9a-ta-row is-clickable"

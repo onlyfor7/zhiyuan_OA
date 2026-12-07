@@ -1,12 +1,12 @@
 import { Fragment, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { GitBranch, Mail, Trash2, UserCheck } from "lucide-react";
 
 import type { FormFieldDef, SameAsInitiator } from "@lexflow/shared";
 import { FLOW_CONDITION_FIELDS, FLOW_CONDITION_FIELD_TYPES, FLOW_CONDITION_OPERATORS, FLOW_V2_LIMITS } from "@lexflow/shared";
 import { GLOBAL_ROLE_LABEL } from "../../lib/labels";
 import { UserPicker } from "../../components/UserPicker";
 import {
-  approverSummary, conditionDepth, countNodes, defaultApproval, defaultCc, defaultCondition, exprSummary,
+  APPROVER_KIND_LABEL, approverSummary, conditionDepth, countNodes, defaultApproval, defaultCc, defaultCondition, exprSummary,
   insertAt, removeNodeById, updateNodeById,
   type V2ConditionNode, type V2Def, type V2Expr, type V2Node,
 } from "./v2-model";
@@ -20,17 +20,7 @@ import {
 
 type Path = number[];
 
-const KIND_LABEL: Record<string, string> = {
-  role: "全局角色",
-  user: "指定成员",
-  initiator_manager: "提交人直属上级",
-  project_manager: "项目负责人",
-  initiator_choice: "提交人自选（全员）",
-  initiator_self: "提交人本人",
-  dept_head: "提交人部门负责人",
-  manager_chain: "连续多级上级",
-  form_contact: "表单内联系人",
-};
+const NODE_ICON: Record<V2Node["type"], typeof UserCheck> = { approval: UserCheck, cc: Mail, condition: GitBranch };
 
 const NODE_COLOR: Record<V2Node["type"], string> = { approval: "#f59e0b", cc: "#3b82f6", condition: "#8b7ec8" };
 /** 固定业务表单（generic_request）fieldPerms 白名单（arch/14 §9） */
@@ -101,9 +91,9 @@ export function FlowDesignStep({ def, bizBinding, formFields, isCustomForm, onCh
             <div className="vf-body">
               <strong>结束</strong>
               <small>
-                结束抄送：{def.endCc.length === 0 ? "无" : def.endCc.map((r) => KIND_LABEL[r.kind]).join("、")}
+                结束抄送：{def.endCc.length === 0 ? "无" : def.endCc.map((r) => APPROVER_KIND_LABEL[r.kind]).join("、")}
                 <button type="button" className="text-action" style={{ marginLeft: 6 }} onClick={() => {
-                  const kind = window.prompt("结束抄送接收人类型（role/user/initiator_manager/dept_head），逗号分隔可多个", "role");
+                  const kind = window.prompt("结束抄送接收人类型：role=角色 / user=指定成员 / initiator_manager=提交人直属上级 / dept_head=部门负责人", "role");
                   if (!kind) return;
                   onChange({ ...def, endCc: [...def.endCc, { kind: kind.split(",")[0].trim() }] });
                 }}>＋抄送</button>
@@ -113,8 +103,8 @@ export function FlowDesignStep({ def, bizBinding, formFields, isCustomForm, onCh
               </small>
             </div>
           </div>
-          <p className="context-note" style={{ textAlign: "center" }}>
-            节点 {countNodes(def.nodes)}/{FLOW_V2_LIMITS.maxNodes} · 条件嵌套 {conditionDepth(def.nodes)}/{FLOW_V2_LIMITS.maxConditionDepth} 层
+          <p className="context-note vf-count-note">
+            共 {countNodes(def.nodes)} 个节点{conditionDepth(def.nodes) > 0 ? ` · 条件分支 ${conditionDepth(def.nodes)} 层` : ""}
           </p>
         </div>
       </div>
@@ -200,17 +190,22 @@ function nodeName(node: V2Node): string {
 }
 
 function NodeCard({ node, onOpen, onDelete }: { node: V2Node; onOpen: () => void; onDelete: () => void }) {
+  const Icon = NODE_ICON[node.type];
   const summary =
     node.type === "approval"
-      ? `${node.approvalType === "manual" ? approverSummary(node.approver, (k) => GLOBAL_ROLE_LABEL[k] ?? k) : node.approvalType === "auto_pass" ? "自动通过" : "自动拒绝"}${node.approvalType === "manual" ? ` · 会签 ${node.countersign === "all" ? "全部" : "任一"}` : ""}`
+      ? node.approvalType === "manual"
+        ? `${APPROVER_KIND_LABEL[node.approver.kind] ?? node.approver.kind}：${approverSummary(node.approver, (k) => GLOBAL_ROLE_LABEL[k] ?? k)} · ${node.countersign === "all" ? "全部通过" : "任一通过"}`
+        : node.approvalType === "auto_pass"
+          ? "自动通过"
+          : "自动拒绝"
       : node.type === "cc"
-        ? `抄送：${node.receivers.map((r) => KIND_LABEL[r.kind]).join("、") || "未配置"}`
-        : `${node.branches.length} 分支（含其他情况）`;
+        ? node.receivers.map((r) => APPROVER_KIND_LABEL[r.kind]).join("、") || "未配置"
+        : `${node.branches.length} 个分支（含其他情况）`;
   return (
     <div className="vf-card" onClick={onOpen} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") onOpen(); }}>
       <div className="vf-bar" style={{ background: NODE_COLOR[node.type] }} />
       <div className="vf-body">
-        <strong>{nodeName(node)}</strong>
+        <strong><Icon size={13} className="vf-node-icon" aria-hidden />{nodeName(node)}</strong>
         <small>{summary}</small>
       </div>
       <span className="p9a-row-actions" onClick={(e) => e.stopPropagation()}>
@@ -318,7 +313,7 @@ function ApprovalDrawer({ node, bizBinding, formFields, isCustomForm, onChange }
         <>
           <label className="form-field"><span>审批人策略</span>
             <select value={node.approver.kind} onChange={(e) => patch({ approver: { kind: e.target.value } })}>
-              {Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              {Object.entries(APPROVER_KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select></label>
           {node.approver.kind === "role" ? (
             <label className="form-field"><span>角色</span>
@@ -388,8 +383,8 @@ function ApprovalDrawer({ node, bizBinding, formFields, isCustomForm, onChange }
               <span>{f.label}</span>
               <label><input type="radio" checked={!isHidden} onChange={() => patch({ fieldPerms: { ...node.fieldPerms, [f.key]: { read: true } } })} /> 只读</label>
               <label><input type="radio" checked={isHidden} onChange={() => patch({ fieldPerms: { ...node.fieldPerms, [f.key]: { hidden: true } } })} /> 隐藏</label>
-              <label className="fw-perm-edit" title={isCustom ? "edit 语义 P2（防业务一致性破坏）" : "固定表单 edit 列置灰（arch/14 §9 P2）"}>
-                <input type="radio" disabled /> 可编辑（P2）
+              <label className="fw-perm-edit" title="审批中可编辑暂不支持（后续开放），当前仅支持只读/隐藏">
+                <input type="radio" disabled /> 可编辑（后续开放）
               </label>
             </div>
           );
@@ -414,7 +409,7 @@ function CcDrawer({ node, onChange }: { node: V2Node; onChange: (n: V2Node) => v
             next[i] = { kind: e.target.value };
             patch({ receivers: next });
           }}>
-            {["role", "user", "initiator_manager", "dept_head"].map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+            {["role", "user", "initiator_manager", "dept_head"].map((k) => <option key={k} value={k}>{APPROVER_KIND_LABEL[k]}</option>)}
           </select>
           {r.kind === "role" ? (
             <select value={r.role ?? ""} onChange={(e) => { const next = [...node.receivers]; next[i] = { ...r, role: e.target.value }; patch({ receivers: next }); }}>
@@ -499,8 +494,7 @@ function ConditionDrawer({ node, bizBinding, formFields, isCustomForm, onChange 
         );
       })}
       <p className="context-note">
-        分支增删/调序在画布列头操作；条件字段含固定白名单（amount_cents/confidentiality/level/borrow/request_type）。
-        自定义表单的条件字段走 form.&lt;key&gt;（编译层白名单已放行）。
+        分支的增删与调序在画布列头操作；条件字段可选金额、密级、级别、是否借款、申请类型，自定义表单还可选表单字段。
       </p>
     </div>
   );

@@ -277,7 +277,7 @@ export function AiPet() {
           className={`ai-remind-pop urgency-${queueItem.urgency}`}
           style={pos ? {
             left: Math.max(8, Math.min(window.innerWidth - 276, pos.x - 280)),
-            top: Math.max(8, Math.min(window.innerHeight - 168, pos.y - 40)),
+            top: Math.max(8, Math.min(window.innerHeight - 216, pos.y - 40)),
             right: "auto",
             bottom: "auto",
           } : undefined}
@@ -314,7 +314,7 @@ export function AiPet() {
       {bubble && !open && !queueItem ? (
         <div
           className="ai-bubble-pop"
-          style={pos ? { left: Math.max(8, Math.min(window.innerWidth - 260, pos.x - 190)), top: Math.max(8, pos.y - 108), right: "auto", bottom: "auto" } : undefined}
+          style={pos ? { left: Math.max(8, Math.min(window.innerWidth - 260, pos.x - 190)), top: Math.max(8, Math.min(window.innerHeight - 208, pos.y - 108)), right: "auto", bottom: "auto" } : undefined}
           role="button"
           tabIndex={0}
           aria-label="打开小元对话"
@@ -422,7 +422,7 @@ function AiPanel({ chat, onClose }: { chat: AiChatMutation; onClose: () => void 
 
       {tab === "context" ? (
         <div className="ai-context-card">
-          <span className="section-label">CONTEXT · §17.4 白名单（密级不采）</span>
+          <span className="section-label">CONTEXT · 本次将发送的上下文（白名单，密级不采）</span>
           <dl>
             {ctxLines.map(([k, v]) => (
               <div key={k + v}><dt>{k}</dt><dd>{v || "—"}</dd></div>

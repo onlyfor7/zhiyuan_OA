@@ -146,7 +146,7 @@ export function OpportunityDrawer({ opp, onClose }: { opp: OppRow; onClose: () =
           </div>
           <label className="form-field"><span>项目负责人</span>
             <input value={project ? (pmName ?? "见项目空间成员") : "—"} disabled /></label>
-          <label className="form-field"><span>关联项目（D5 商机即立项）</span>
+          <label className="form-field"><span>关联项目</span>
             <input value={project ? `${project.code} · ${project.name}` : "—"} disabled /></label>
           <label className="form-field"><span>赢单合同</span>
             <input value={opp.wonContractId ? "已挂合同（见关联合同区）" : "—"} disabled /></label>

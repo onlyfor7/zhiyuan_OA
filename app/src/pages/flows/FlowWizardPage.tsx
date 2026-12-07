@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { ArrowLeft, Eye } from "lucide-react";
+import { ArrowLeft, Eye, GitBranch, Mail, UserCheck, X } from "lucide-react";
 import { toast } from "sonner";
 
 import type { CustomFormSchema } from "@lexflow/shared";
-import { FLOW_BIZ_BINDINGS } from "../../lib/labels";
+import { FLOW_BIZ_BINDINGS, GLOBAL_ROLE_LABEL } from "../../lib/labels";
 import { type RouterOutputs } from "../../lib/trpc";
 import { useFlow, useFlowMutations } from "../../api/flow";
 import { useForm, useFormList, useFormMutations } from "../../api/forms";
 import { newClientKey, rootErrorMessage } from "../../lib/form";
 import { AI_FLOW_DRAFT_KEY } from "../../components/ai/ai-actions";
-import { defaultV2Def, isV2Def, serializeDef, validateV2, type V2Def } from "./v2-model";
+import { APPROVER_KIND_LABEL, approverSummary, defaultV2Def, isV2Def, serializeDef, validateV2, type V2Def, type V2Node } from "./v2-model";
 import { FormDesignStep } from "./FormDesignStep";
 import { FlowDesignStep } from "./FlowDesignStep";
+import { FormFieldControl, type FormPayload } from "./form-render";
 
 /**
  * 四步审批流向导（arch/14 §2/§10-11）：系统级（新建自定义审批/新建业务流程/编辑）与项目级（三步态）两形态。
@@ -74,6 +75,7 @@ export default function FlowWizardPage() {
   const [saving, setSaving] = useState<"idle" | "saving" | "saved" | "conflict">("idle");
   const [created, setCreated] = useState(false); // 新建首存后置 true（避免重复 create）
   const [baselineFp, setBaselineFp] = useState<string | null>(null); // O-20-5-4：装载指纹基线（未编辑零请求）
+  const [previewOpen, setPreviewOpen] = useState(false);
   const saveTimer = useRef<number | null>(null);
   const lastSaved = useRef<string>("");
 
@@ -97,6 +99,7 @@ export default function FlowWizardPage() {
       const schema: CustomFormSchema = { fields: [] };
       const def = defaultV2Def();
       setBaselineFp(JSON.stringify([meta, schema, def, null]));
+      setError(null);
       setState({
         meta,
         schema,
@@ -118,6 +121,7 @@ export default function FlowWizardPage() {
       };
       const schema = (formData?.formSchema as CustomFormSchema | undefined) ?? { fields: [] };
       setBaselineFp(JSON.stringify([meta, schema, def, flowData.id]));
+      setError(null);
       setState({
         meta,
         schema,
@@ -244,6 +248,7 @@ export default function FlowWizardPage() {
           }
           lastSaved.current = JSON.stringify([cur.meta, cur.schema, cur.def, cur.flowId]);
           setState((x) => (x ? { ...x, formRv: f.rowVersion, flowRv } : x));
+          setError(null); // 21-02 §3：成功路径清除粘性错误态
           setSaving("saved");
           return { formRv: f.rowVersion, flowRv };
         }
@@ -251,6 +256,7 @@ export default function FlowWizardPage() {
           const fl = await flowMut.updateDraft.mutateAsync({ id: cur.flowId, rowVersion: cur.flowRv, name: cur.meta.name.trim(), definitionJson: serializeDef(cur.def) });
           lastSaved.current = JSON.stringify([cur.meta, cur.schema, cur.def, cur.flowId]);
           setState((x) => (x ? { ...x, flowRv: fl.rowVersion } : x));
+          setError(null); // 21-02 §3：成功路径清除粘性错误态
           setSaving("saved");
           return { formRv: cur.formRv, flowRv: fl.rowVersion };
         }
@@ -344,7 +350,7 @@ export default function FlowWizardPage() {
           <span className="fw-save-state">
             {saving === "saving" ? "保存中…" : saving === "saved" ? "草稿已自动保存" : saving === "conflict" ? "版本冲突，请刷新" : ""}
           </span>
-          <button className="secondary-action" disabled title="P2：预览">
+          <button className="secondary-action" onClick={() => setPreviewOpen(true)}>
             <Eye size={15} />
             预览
           </button>
@@ -353,7 +359,12 @@ export default function FlowWizardPage() {
           </button>
         </div>
       </div>
-      {error ? <p className="form-error" role="alert" style={{ margin: "8px 0 0" }}>{error}</p> : null}
+      {error ? (
+        <div className="fw-error-bar" role="alert">
+          <span>{error}</span>
+          <button type="button" aria-label="关闭提示" onClick={() => setError(null)}><X size={14} /></button>
+        </div>
+      ) : null}
 
       {stepIndex === 0 ? (
         <BasicStep state={state} patch={patch} isProject={isProject} isNew={isNew} newKind={newKind} />
@@ -376,8 +387,11 @@ export default function FlowWizardPage() {
 
       <div className="fw-foot">
         <button className="secondary-action" disabled={stepIndex === 0} onClick={() => setStep((v) => Math.max(0, v - 1))}>上一步</button>
-        <button className="primary-action" disabled={stepIndex >= steps.length - 1} onClick={() => setStep((v) => Math.min(steps.length - 1, v + 1))}>下一步</button>
+        {stepIndex < steps.length - 1 ? (
+          <button className="primary-action" onClick={() => setStep((v) => Math.min(steps.length - 1, v + 1))}>下一步</button>
+        ) : <span />}
       </div>
+      {previewOpen ? <WizardPreview state={state} onClose={() => setPreviewOpen(false)} /> : null}
     </div>
   );
 }
@@ -457,7 +471,7 @@ function BasicStep({ state, patch, isProject, isNew, newKind }: { state: WizardS
                 </div>
               ) : null}
             </div>
-            <p className="context-note">流程管理员：系统管理员（sysadmin）——按 arch/14 §13 为展示语义，不新增权限点。</p>
+            <p className="context-note">流程管理员：系统管理员。</p>
           </>
         ) : null}
         {isNew && !isProject && newKind === "biz" ? (
@@ -475,7 +489,7 @@ function BasicStep({ state, patch, isProject, isNew, newKind }: { state: WizardS
   );
 }
 
-/** ④ 更多设置（arch/14 §10 P1 子集） */
+/** ④ 更多设置 */
 function SettingsStep({ state, patch }: { state: WizardState; patch: (p: Partial<WizardState>) => void }) {
   const setSettings = (p: Partial<V2Def["settings"]>) => patch({ def: { ...state.def, settings: { ...state.def.settings, ...p } } });
   return (
@@ -486,22 +500,97 @@ function SettingsStep({ state, patch }: { state: WizardState; patch: (p: Partial
           <input type="checkbox" checked={state.def.settings.allowWithdrawPending} onChange={(e) => setSettings({ allowWithdrawPending: e.target.checked })} />
           允许撤回审批中的申请
         </label>
-        <div className="form-field">
-          <span>审批人去重</span>
-          <div className="owner-line">
-            <label className="check-field">
-              <input type="radio" checked={state.def.settings.dedupeApprover === "once"} onChange={() => setSettings({ dedupeApprover: "once" })} />
-              once（同一审批人只审一次，后续节点自动同意）
-            </label>
-            <label className="check-field">
-              <input type="radio" checked={state.def.settings.dedupeApprover === "always"} onChange={() => setSettings({ dedupeApprover: "always" })} />
-              always（每节点都审）
-            </label>
-          </div>
+        <span className="section-label fw-settings-label">审批人去重</span>
+        <div className="fw-radio-cards" role="radiogroup" aria-label="审批人去重">
+          <label className={`fw-radio-card ${state.def.settings.dedupeApprover === "once" ? "active" : ""}`}>
+            <input type="radio" name="dedupe" checked={state.def.settings.dedupeApprover === "once"} onChange={() => setSettings({ dedupeApprover: "once" })} />
+            <strong>同一审批人只审一次</strong>
+            <small>后续节点自动同意，减少重复审批</small>
+          </label>
+          <label className={`fw-radio-card ${state.def.settings.dedupeApprover === "always" ? "active" : ""}`}>
+            <input type="radio" name="dedupe" checked={state.def.settings.dedupeApprover === "always"} onChange={() => setSettings({ dedupeApprover: "always" })} />
+            <strong>每个节点都审</strong>
+            <small>同一审批人在每个节点都需处理</small>
+          </label>
         </div>
         <p className="context-note">
-          审批标题=表单名 / 摘要=前 3 个字段（arch/14 §10 固定规则 P1）；撤回已通过、效率统计、打印模板等列 P2 不做。
+          审批标题取表单名，摘要取前 3 个字段；撤回已通过、效率统计、打印模板等能力后续版本提供。
         </p>
+      </div>
+    </div>
+  );
+}
+
+/** 预览弹层：表单（发起态）+ 流程结构（21-02 §3 实装，替代占位禁用钮） */
+function WizardPreview({ state, onClose }: { state: WizardState; onClose: () => void }) {
+  const [demo, setDemo] = useState<FormPayload>({});
+  const renderNodes = (nodes: V2Node[], depth: number): React.ReactNode =>
+    nodes.map((n) => (
+      <div key={n.id}>
+        <div className="fw-pv-node" style={{ marginLeft: depth * 18 }}>
+          {n.type === "approval" ? <UserCheck size={13} aria-hidden /> : n.type === "cc" ? <Mail size={13} aria-hidden /> : <GitBranch size={13} aria-hidden />}
+          <strong>{n.type === "condition" ? "条件分支" : n.name}</strong>
+          <small>
+            {n.type === "approval"
+              ? n.approvalType === "manual"
+                ? `${APPROVER_KIND_LABEL[n.approver.kind] ?? n.approver.kind}：${approverSummary(n.approver, (k) => GLOBAL_ROLE_LABEL[k] ?? k)}`
+                : n.approvalType === "auto_pass"
+                  ? "自动通过"
+                  : "自动拒绝"
+              : n.type === "cc"
+                ? `抄送：${n.receivers.map((r) => APPROVER_KIND_LABEL[r.kind] ?? r.kind).join("、") || "未配置"}`
+                : ""}
+          </small>
+        </div>
+        {n.type === "condition"
+          ? n.branches.map((b, i) => (
+              <div key={i} className="fw-pv-branch" style={{ marginLeft: depth * 18 }}>
+                <span className="fw-pv-branch-name">{b.name}</span>
+                {renderNodes(b.nodes, depth + 1)}
+              </div>
+            ))
+          : null}
+      </div>
+    ));
+  return (
+    <div className="overlay centered" role="dialog" aria-label="预览" onClick={onClose}>
+      <div className="decision-modal fw-preview-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="drawer-head">
+          <div>
+            <span className="section-label">PREVIEW · 预览</span>
+            <h2>{state.meta.name || "未命名流程"}</h2>
+          </div>
+          <button type="button" className="icon-button" aria-label="关闭预览" onClick={onClose}>×</button>
+        </div>
+        <div className="fw-preview-body">
+          {state.isCustom ? (
+            <section>
+              <span className="section-label">表单（发起态）</span>
+              <div className="fw-phone">
+                {state.schema.fields.length === 0 ? (
+                  <p className="fw-empty">尚未添加字段</p>
+                ) : (
+                  state.schema.fields.map((f) => (
+                    <div key={f.key} className="fw-field-card">
+                      <div className="fw-field-head">
+                        <strong>{f.label}{f.required ? <i className="req">*</i> : null}</strong>
+                      </div>
+                      <FormFieldControl field={f} value={demo[f.key]} payload={demo} editable readonly={false} onChange={(v) => setDemo((p) => ({ ...p, [f.key]: v }))} />
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
+          ) : null}
+          <section>
+            <span className="section-label">流程结构</span>
+            <div className="fw-pv-list">
+              <div className="fw-pv-node start"><strong>提交</strong></div>
+              {renderNodes(state.def.nodes, 0)}
+              <div className="fw-pv-node end"><strong>结束{state.def.endCc.length > 0 ? `（含结束抄送 ${state.def.endCc.length} 人/组）` : ""}</strong></div>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   );

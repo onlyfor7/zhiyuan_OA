@@ -50,7 +50,7 @@ export default function AdminCenterPage() {
         </div>
         <div className="pending-box">
           <p className="context-note">
-            你暂无配置中心权限（仅系统管理员角色可访问，arch/09 §4.1）；sysadmin 管配置但不获得业务内容权。
+            你暂无配置中心权限（仅系统管理员可访问）；系统管理员管配置但不获得业务内容权。
           </p>
         </div>
       </div>
@@ -461,7 +461,7 @@ function FlowsTab() {
   return (
     <div className="preview-tab-body">
       <div className="quality-toolbar">
-        <span className="toolbar-hint">分组=固定「业务审批」+自定义表单组（arch/14 §11）；行操作含复制草稿/删除（仅草稿）；项目内流程在项目空间管理（{projectCount}）</span>
+        <span className="toolbar-hint">分组=固定「业务审批」+自定义表单组；行操作含复制草稿/删除（仅草稿）；项目内流程在项目空间管理（{projectCount}）</span>
         <div className="row-ops">
           <Link to="/admin/flows/new?kind=custom" className="primary-action">
             <Plus size={15} />

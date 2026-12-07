@@ -176,7 +176,7 @@ export default function ContractsPage() {
           title={`激活合同 · ${activateTarget.title}`}
           consequence={
             <>
-              <strong>激活后该合同全链财务明细开放（arch/13 D4 分界），关联项目同事务转入交付（preparing→in_progress，同一项目）。</strong>
+              <strong>激活后该合同全链财务明细开放，关联项目同事务转入交付阶段。</strong>
               <p>草稿期可改付款计划；激活后计划只读。此操作写入审计。</p>
             </>
           }

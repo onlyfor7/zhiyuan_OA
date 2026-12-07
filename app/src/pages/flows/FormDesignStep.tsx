@@ -1,17 +1,44 @@
 import { useState } from "react";
+import { AlignLeft, Banknote, Calendar, CalendarRange, CircleDot, Hash, Info, ListChecks, MousePointerClick, Paperclip, Type, User, type LucideIcon } from "lucide-react";
 
 import type { CustomFormSchema, FormControlType, FormFieldDef } from "@lexflow/shared";
-import { FORM_CONTROL_TYPE } from "@lexflow/shared";
 import { CONTROL_LABEL, newField, validateSchema } from "./form-model";
+import { FormFieldControl, type FormPayload } from "./form-render";
 
 /**
- * ② 表单设计步（arch/14 §4）：左控件库（11 控件）+ 中手机式预览画布 + 右字段属性抽屉。
+ * ② 表单设计步：左控件库（分组+图标）+ 中手机式预览画布（运行时真实渲染，所见即所得）+ 右字段属性抽屉。
+ * 画布直接复用 FormFieldControl（editable 态）——设计器里长什么样，提交时就长什么样；key 仅属性抽屉可编辑。
  * 校验：key 唯一/合法、选项类 options 非空、min≤max（保存前客户端预检，服务端 400 落位由向导承接）。
  */
+
+const CONTROL_ICON: Record<FormControlType, LucideIcon> = {
+  text: Type,
+  textarea: AlignLeft,
+  note: Info,
+  number: Hash,
+  money: Banknote,
+  radio: CircleDot,
+  multi: ListChecks,
+  date: Calendar,
+  daterange: CalendarRange,
+  person: User,
+  file: Paperclip,
+};
+
+const PALETTE_GROUPS: Array<{ label: string; items: FormControlType[] }> = [
+  { label: "文本", items: ["text", "textarea", "note"] },
+  { label: "数值", items: ["number", "money"] },
+  { label: "选项", items: ["radio", "multi"] },
+  { label: "日期", items: ["date", "daterange"] },
+  { label: "人员与其他", items: ["person", "file"] },
+];
 
 export function FormDesignStep({ schema, onChange }: { schema: CustomFormSchema; onChange: (s: CustomFormSchema) => void }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [fieldErr, setFieldErr] = useState<Record<string, string>>({});
+  const [demoPayload, setDemoPayload] = useState<FormPayload>({});
+  const [dragKey, setDragKey] = useState<string | null>(null);
+  const [dropKey, setDropKey] = useState<string | null>(null);
   const sel = schema.fields.find((f) => f.key === selected) ?? null;
 
   const patchField = (key: string, p: Partial<FormFieldDef>) => {
@@ -38,6 +65,22 @@ export function FormDesignStep({ schema, onChange }: { schema: CustomFormSchema;
     onChange({ fields: next });
   };
 
+  const remove = (key: string) => {
+    onChange({ fields: schema.fields.filter((x) => x.key !== key) });
+    if (selected === key) setSelected(null);
+  };
+
+  const dropOn = (targetKey: string) => {
+    if (!dragKey || dragKey === targetKey) return;
+    const fields = [...schema.fields];
+    const from = fields.findIndex((f) => f.key === dragKey);
+    const to = fields.findIndex((f) => f.key === targetKey);
+    if (from < 0 || to < 0) return;
+    const [moved] = fields.splice(from, 1);
+    fields.splice(to, 0, moved);
+    onChange({ fields });
+  };
+
   const errOf = (suffix: string) => {
     const idx = sel ? schema.fields.findIndex((f) => f.key === sel.key) : -1;
     return idx >= 0 ? fieldErr[`fields.${idx}.${suffix}`] : undefined;
@@ -46,39 +89,83 @@ export function FormDesignStep({ schema, onChange }: { schema: CustomFormSchema;
   return (
     <div className="fw-formdesign">
       <div className="fw-palette">
-        <span className="section-label">控件库（点击加入画布）</span>
-        {FORM_CONTROL_TYPE.map((c) => (
-          <button key={c} type="button" className="fw-palette-item" onClick={() => add(c)}>
-            ＋ {CONTROL_LABEL[c]}
-          </button>
+        <span className="section-label">控件库</span>
+        {PALETTE_GROUPS.map((g) => (
+          <div className="fw-palette-group" key={g.label}>
+            <small className="fw-palette-group-label">{g.label}</small>
+            <div className="fw-palette-grid">
+              {g.items.map((c) => {
+                const Icon = CONTROL_ICON[c];
+                return (
+                  <button key={c} type="button" className="fw-palette-item" onClick={() => add(c)}>
+                    <Icon size={15} aria-hidden />
+                    <span>{CONTROL_LABEL[c]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         ))}
       </div>
       <div className="fw-canvas">
-        <span className="section-label">表单预览（手机式）</span>
+        <span className="section-label">表单预览（提交人视角）</span>
         <div className="fw-phone">
           {schema.fields.length === 0 ? (
-            <p className="fw-empty">点击或拖拽左侧控件至此处</p>
+            <div className="fw-empty fw-canvas-empty">
+              <MousePointerClick size={22} aria-hidden />
+              <p>点击或拖拽左侧控件至此处</p>
+              <small>设计器里长什么样，提交时就长什么样</small>
+            </div>
           ) : (
-            schema.fields.map((f, i) => (
-              <div key={f.key} className={`fw-field-card ${selected === f.key ? "selected" : ""}`} onClick={() => setSelected(f.key)}>
-                <div className="fw-field-head">
-                  <strong>{f.label}{f.required ? <i className="req">*</i> : null}</strong>
-                  <span className="p9a-row-actions" onClick={(e) => e.stopPropagation()}>
-                    <button type="button" className="text-action" disabled={i === 0} onClick={() => move(f.key, -1)}>↑</button>
-                    <button type="button" className="text-action" disabled={i === schema.fields.length - 1} onClick={() => move(f.key, 1)}>↓</button>
-                    <button type="button" className="text-action" onClick={() => { onChange({ fields: schema.fields.filter((x) => x.key !== f.key) }); if (selected === f.key) setSelected(null); }}>删除</button>
-                  </span>
+            schema.fields.map((f, i) => {
+              const Icon = CONTROL_ICON[f.control];
+              return (
+                <div
+                  key={f.key}
+                  className={`fw-field-card ${selected === f.key ? "selected" : ""} ${dragKey === f.key ? "dragging" : ""} ${dropKey === f.key ? "drop-target" : ""}`}
+                  onClick={() => setSelected(f.key)}
+                  draggable
+                  onDragStart={(e) => { setDragKey(f.key); e.dataTransfer.effectAllowed = "move"; }}
+                  onDragEnd={() => { setDragKey(null); setDropKey(null); }}
+                  onDragOver={(e) => { e.preventDefault(); setDropKey(f.key); }}
+                  onDragLeave={() => setDropKey((k) => (k === f.key ? null : k))}
+                  onDrop={(e) => { e.preventDefault(); dropOn(f.key); setDragKey(null); setDropKey(null); }}
+                >
+                  <div className="fw-field-head">
+                    <Icon size={14} className="fw-field-icon" aria-hidden />
+                    <strong>{f.label}{f.required ? <i className="req">*</i> : null}</strong>
+                    <span className="p9a-row-actions" onClick={(e) => e.stopPropagation()}>
+                      <button type="button" className="text-action" disabled={i === 0} onClick={() => move(f.key, -1)}>↑</button>
+                      <button type="button" className="text-action" disabled={i === schema.fields.length - 1} onClick={() => move(f.key, 1)}>↓</button>
+                      <button type="button" className="text-action" onClick={() => remove(f.key)}>删除</button>
+                    </span>
+                  </div>
+                  {f.control === "note" ? (
+                    <p className="fw-note-preview">{f.label}</p>
+                  ) : (
+                    <FormFieldControl
+                      field={f}
+                      value={demoPayload[f.key]}
+                      payload={demoPayload}
+                      editable
+                      readonly={false}
+                      onChange={(v) => setDemoPayload((p) => ({ ...p, [f.key]: v }))}
+                    />
+                  )}
                 </div>
-                <small className="mono">{f.control} · {f.key}</small>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
       <div className="fw-props">
         <span className="section-label">字段属性</span>
         {!sel ? (
-          <p className="list-note">选中画布字段以配置属性。</p>
+          <div className="fw-empty fw-props-empty">
+            <MousePointerClick size={20} aria-hidden />
+            <p>选中画布字段以配置属性</p>
+            <small>或从左侧控件库添加新字段</small>
+          </div>
         ) : (
           <>
             <label className="form-field">
@@ -87,7 +174,7 @@ export function FormDesignStep({ schema, onChange }: { schema: CustomFormSchema;
               {errOf("label") ? <em className="ux-err">{errOf("label")}</em> : null}
             </label>
             <label className="form-field">
-              <span>key（自动生成可改）</span>
+              <span>字段标识（自动生成，可改）</span>
               <input value={sel.key} onChange={(e) => patchField(sel.key, { key: e.target.value })} />
               {errOf("key") ? <em className="ux-err">{errOf("key")}</em> : null}
             </label>

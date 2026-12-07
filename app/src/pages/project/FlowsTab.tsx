@@ -96,7 +96,7 @@ export default function FlowsTab() {
                   </button>
                 ) : (
                   <>
-                    <Link className="secondary-action" to={`/flows/p/${projectId}/${f.id}`} title="设计器打开草稿即编辑（§20.2）">
+                    <Link className="secondary-action" to={`/flows/p/${projectId}/${f.id}`} title="设计器打开草稿即编辑">
                       <Pencil size={13} />
                       设计器
                     </Link>

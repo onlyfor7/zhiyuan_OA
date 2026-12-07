@@ -130,7 +130,7 @@ export default function LeadsPage() {
           <span>名称</span><span>联系人</span><span>来源</span><span>负责人</span><span>状态</span><span>最近跟进</span><span />
         </div>
         <div className="p9a-ta-body">
-          {list.data.items.length === 0 ? <p className="list-note" style={{ padding: "16px 12px" }}>当前范围内暂无线索（arch/13 §4 可见性口径：仅列本人/管辖/指派范围）。</p> : null}
+          {list.data.items.length === 0 ? <p className="list-note" style={{ padding: "16px 12px" }}>当前范围内暂无线索（仅显示本人、管辖、指派范围内的数据）。</p> : null}
           {list.data.items.map((l) => (
             <div
               className="p9a-ta-row is-clickable"

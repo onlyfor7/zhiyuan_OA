@@ -153,7 +153,7 @@ export default function OverviewTab() {
           <ul className="governance-notes">
             <li>
               <ShieldCheck size={15} />
-              计划基线不可覆盖：任何计划调整须走书面延期申请并通过审批（PLN-I1）。
+              计划基线不可覆盖：任何计划调整须走书面延期申请并通过审批。
             </li>
             <li>
               <ShieldCheck size={15} />

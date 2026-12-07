@@ -19,7 +19,7 @@ export default function ReportsWorkbenchPage() {
         <div>
           <span className="eyebrow">REPORTS · CATALOG</span>
           <h1>报表工作台</h1>
-          <p>一期十张预定义报表（arch/12 §8.2）；口径只在 server services 一处，页内零自写公式；右上导出走文件管道+审计留痕。</p>
+          <p>十张预定义报表；统计口径统一由服务端计算；右上角可导出 CSV（全程留痕）。</p>
         </div>
       </div>
       <div className="fin-tc rep-wb">
