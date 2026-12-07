@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 
 import { CONFIG_KEY, ERROR_CODE } from "@lexflow/shared";
 
-import { clients, crmLeads, crmOpportunities, matters, orgUnits, projectTemplates, projects, sessions, systemConfig, userRoles, users } from "../../db/schema";
+import { approvalInstances, clients, crmLeads, crmOpportunities, genericRequests, matters, orgUnits, projectTemplates, projects, sessions, systemConfig, userRoles, users } from "../../db/schema";
 import { nextCode } from "../../db/code";
 import { hashPassword, verifyPassword } from "../../lib/password";
 import { BusinessError, pgErrorCode } from "../../lib/errors";
@@ -359,7 +359,7 @@ export async function mustChangePasswordFlag(db: DbOrTx, userId: string): Promis
 /* ===== 受控数据纠正（arch/13 §7.3 D3：sysadmin 限定·白名单对象/字段·理由+乐观锁·before/after 全快照审计） ===== */
 
 interface CorrectInput {
-  object: "lead" | "opportunity" | "client" | "project" | "user";
+  object: "lead" | "opportunity" | "client" | "project" | "user" | "genericRequest";
   id: string;
   rowVersion: number;
   patch: Record<string, unknown>;
@@ -375,6 +375,8 @@ const WHITELIST: Record<CorrectInput["object"], string[]> = {
   client: ["name", "level", "industry", "address"],
   project: ["name", "type", "confidentialityLevel"],
   user: ["orgUnitId", "position", "managerId"],
+  /** O-20-5-12 存量闭环：仅允许 status（且仅 → withdrawn，见下方守卫） */
+  genericRequest: ["status"],
 };
 
 const CORRECT_TABLES = {
@@ -383,6 +385,7 @@ const CORRECT_TABLES = {
   client: { table: clients, targetType: "client" },
   project: { table: projects, targetType: "project" },
   user: { table: users, targetType: "user" },
+  genericRequest: { table: genericRequests, targetType: "generic_request" },
 } as const;
 
 export async function correctRecord(db: DbOrTx, actor: SessionUser, input: CorrectInput, ip: string | null, sessionId: string | null) {
@@ -423,6 +426,25 @@ export async function correctRecord(db: DbOrTx, actor: SessionUser, input: Corre
       const { wouldCreateManagerCycle } = await import("../../services/access/crm-scope");
       if (await wouldCreateManagerCycle(db, input.id, mid)) {
         throw new BusinessError(ERROR_CODE.VALIDATION_FAILED, "主管变更将成环（多级汇报链校验拒绝）", { managerId: ["主管链不可成环"] });
+      }
+    }
+  }
+  // O-20-5-12 闭环守卫：generic_request 仅允许「实例已终态/无实例 且 请求仍 pending_approval → withdrawn」
+  if (input.object === "genericRequest") {
+    if (input.patch.status !== "withdrawn") {
+      throw new BusinessError(ERROR_CODE.VALIDATION_FAILED, "generic_request 受控纠正仅允许 status → withdrawn（业务闭环）", {
+        status: ["仅允许 withdrawn"],
+      });
+    }
+    const [req] = await db.select({ status: genericRequests.status, approvalInstanceId: genericRequests.approvalInstanceId }).from(genericRequests).where(eq(genericRequests.id, input.id)).limit(1);
+    if (!req) throw new BusinessError(ERROR_CODE.ACCESS_DENIED_OR_GONE, "纠正对象不存在或无权访问");
+    if (req.status !== "pending_approval") {
+      throw new BusinessError(ERROR_CODE.STATE_CONFLICT, "仅 pending_approval 申请单可闭环撤回", { status: ["当前状态不可闭环"] });
+    }
+    if (req.approvalInstanceId) {
+      const [inst] = await db.select({ status: approvalInstances.status }).from(approvalInstances).where(eq(approvalInstances.id, req.approvalInstanceId)).limit(1);
+      if (inst && inst.status === "pending") {
+        throw new BusinessError(ERROR_CODE.STATE_CONFLICT, "关联审批仍进行中——请走 normal withdraw 端点", { status: ["审批进行中不可纠正闭环"] });
       }
     }
   }

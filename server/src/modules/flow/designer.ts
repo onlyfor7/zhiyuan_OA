@@ -3,7 +3,7 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { ERROR_CODE } from "@lexflow/shared";
 
 import { customFormDefs, flowDefinitions, projects } from "../../db/schema";
-import { BusinessError } from "../../lib/errors";
+import { BusinessError, pgErrorCode } from "../../lib/errors";
 import { can } from "../../services/access";
 import { recordAudit } from "../../services/audit";
 import { assertFlowPublishable, validateFlowStructure } from "../../services/approval/flow";
@@ -130,20 +130,31 @@ export async function insertFlowDraftRow(
     .select({ max: sql<number>`coalesce(max(${flowDefinitions.versionNo}), 0)` })
     .from(flowDefinitions)
     .where(eq(flowDefinitions.name, input.name));
-  const [row] = await db
-    .insert(flowDefinitions)
-    .values({
-      name: input.name,
-      scope: input.scope,
-      bizBinding: input.bizBinding,
-      projectId: input.scope === "project" ? (input.projectId ?? null) : null,
-      versionNo: Number(maxVersion.max) + 1,
-      definitionJson: input.definitionJson,
-      enabled: false,
-      createdBy: actorId,
-      updatedBy: actorId,
-    })
-    .returning();
+  let row: FlowRow | undefined;
+  try {
+    [row] = await db
+      .insert(flowDefinitions)
+      .values({
+        name: input.name,
+        scope: input.scope,
+        bizBinding: input.bizBinding,
+        projectId: input.scope === "project" ? (input.projectId ?? null) : null,
+        versionNo: Number(maxVersion.max) + 1,
+        // O-20-4b-1：definition_version 列随内容（schemaVersion=2 → 2；v1 → 1），原恒默认 1 漂移
+        definitionVersion: (input.definitionJson as { schemaVersion?: number }).schemaVersion === 2 ? 2 : 1,
+        definitionJson: input.definitionJson,
+        enabled: false,
+        createdBy: actorId,
+        updatedBy: actorId,
+      })
+      .returning();
+  } catch (error) {
+    // O-20-5-10：(name, version_no) 唯一违例（并发同名 max+1 撞车）→ 409 而非裸 500
+    if (pgErrorCode(error) === "23505") {
+      throw new BusinessError(ERROR_CODE.STATE_CONFLICT, "同名流程版本已存在（并发创建或重名），请改名或重试");
+    }
+    throw error;
+  }
   if (!row) throw new Error("流程插入失败");
   return row;
 }
@@ -235,17 +246,26 @@ export async function updateFlowDraft(
     const [row] = await db.select({ bizBinding: flowDefinitions.bizBinding }).from(flowDefinitions).where(eq(flowDefinitions.id, input.id)).limit(1);
     await validateFlowStructureDispatch(db, input.definitionJson, row?.bizBinding ?? "");
   }
-  const [updated] = await db
-    .update(flowDefinitions)
-    .set({
-      ...(input.name !== undefined ? { name: input.name } : {}),
-      ...(input.definitionJson !== undefined ? { definitionJson: input.definitionJson } : {}),
-      updatedBy: user.id,
-      updatedAt: new Date().toISOString(),
-      rowVersion: sql`${flowDefinitions.rowVersion} + 1`,
-    })
-    .where(and(eq(flowDefinitions.id, input.id), eq(flowDefinitions.rowVersion, input.rowVersion)))
-    .returning();
+  let updated: FlowRow | undefined;
+  try {
+    [updated] = await db
+      .update(flowDefinitions)
+      .set({
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.definitionJson !== undefined ? { definitionJson: input.definitionJson } : {}),
+        updatedBy: user.id,
+        updatedAt: new Date().toISOString(),
+        rowVersion: sql`${flowDefinitions.rowVersion} + 1`,
+      })
+      .where(and(eq(flowDefinitions.id, input.id), eq(flowDefinitions.rowVersion, input.rowVersion)))
+      .returning();
+  } catch (error) {
+    // O-20-5-10：改名为既有 (name, version_no) → 409 而非裸 500
+    if (pgErrorCode(error) === "23505") {
+      throw new BusinessError(ERROR_CODE.STATE_CONFLICT, "目标名称与既有流程版本冲突，请改用其他名称");
+    }
+    throw error;
+  }
   if (!updated) throw new BusinessError(ERROR_CODE.STATE_CONFLICT, "数据已被他人修改，请刷新后重试");
   return updated;
 }

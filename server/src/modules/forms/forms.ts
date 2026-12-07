@@ -147,6 +147,7 @@ export async function createForm(
       scope: "global",
       bizBinding,
       versionNo: 1,
+      definitionVersion: 2, // O-20-4b-1：v2 内容行版本列一致（原默认 1 漂移）
       definitionJson: {
         schemaVersion: 2,
         settings: { allowWithdrawPending: true, dedupeApprover: "once", titleTemplate: null, summaryFieldKeys: [] },

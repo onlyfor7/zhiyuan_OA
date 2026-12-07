@@ -689,7 +689,9 @@ export async function withdraw(db: DbOrTx, input: WithdrawInput): Promise<Approv
     .update(approvalSteps)
     .set({ status: "skipped" })
     .where(and(eq(approvalSteps.instanceId, instance.id), eq(approvalSteps.status, "pending")));
-  const handler = handlers.get(instance.bizType);
+  // O-20-5-12 根因：custom_form:* 实例经裸 handlers.get 取不到处理器 → onWithdrawn 跳过 →
+  // 实例 withdrawn 而业务单永挂 pending_approval（13 条存量机理）。统一走 handlerFor 兜底。
+  const handler = handlerFor(instance.bizType);
   if (handler) await handler.onWithdrawn(db, instance);
   return loadInstance(db, instance.id);
 }

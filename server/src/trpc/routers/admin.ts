@@ -11,7 +11,7 @@ export const adminRouter = router({
   correctRecord: authedMutation
     .input(
       z.object({
-        object: z.enum(["lead", "opportunity", "client", "project", "user"]),
+        object: z.enum(["lead", "opportunity", "client", "project", "user", "genericRequest"]),
         id: z.uuid(),
         rowVersion: z.number().int().min(0),
         patch: z.record(z.string(), z.unknown()),

@@ -451,6 +451,20 @@ export async function projectOverview(db: DbOrTx, user: SessionUser, projectId: 
     };
   }
 
+  // 21-01 §2：「进度与质量闭环」结构化口径（前端不再用「数据未接入」占位——口径=任务+质量明细服务端统一计算，与顶部计数同源）
+  const completionPct = taskCounts.total > 0 ? Math.round((taskCounts.done / taskCounts.total) * 100) : null;
+  const progressSummary = {
+    completionPct, // null=暂无任务（前端显示「暂无任务」而非未接入）
+    totalTasks: taskCounts.total,
+    doneTasks: taskCounts.done,
+    inProgressTasks: taskCounts.inProgress,
+    pendingTasks: taskCounts.pending,
+    overdueTasks: taskCounts.overdue,
+    openQualityIssues: quality.open,
+    blockingQualityIssues: quality.blocking,
+    basis: "tasks + quality_issues 服务端统一计算（与总览计数同源）",
+  };
+
   return {
     project: project ?? null,
     tasks: taskCounts,
@@ -460,6 +474,7 @@ export async function projectOverview(db: DbOrTx, user: SessionUser, projectId: 
     members: members.n,
     pendingApprovals: pendingApprovals.n,
     myRole: user.projectRoles.get(projectId) ?? null,
+    progressSummary,
     budgetSummary,
     receiptSummary,
   };
